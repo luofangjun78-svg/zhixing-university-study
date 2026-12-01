@@ -1,0 +1,6 @@
+{
+  "name": "zhixing-university-study",
+  "type": "module",
+  "private": true,
+  "scripts": { "build": "node build.mjs" }
+}

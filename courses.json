@@ -1,0 +1,48 @@
+[
+  {
+    "id": "programming",
+    "path": "programming",
+    "source": "../c-study-lab/dist",
+    "title": "计算导论与程序设计",
+    "shortTitle": "程序设计",
+    "description": "跟着程序逐步执行，串起控制结构、函数、数组与指针。",
+    "feature": "逐步执行 · 课件与讲稿",
+    "theme": "teal",
+    "homeHash": "#home",
+    "oldOrigin": "https://c-lab-byr-1128.luofangjun78.chatgpt.site",
+    "storageKey": "c-study-lab:v1",
+    "completionField": "completed",
+    "recentFields": ["recentLesson"]
+  },
+  {
+    "id": "analysis",
+    "path": "analysis",
+    "source": "../engineering-math/dist",
+    "title": "工科数学分析",
+    "shortTitle": "数学分析",
+    "description": "从极限到导数，在课件、图形演示和例题之间来回核对。",
+    "feature": "割线演示 · 讲稿播放器",
+    "theme": "blue",
+    "homeHash": "#home",
+    "oldOrigin": "https://engineering-math-studio.luofangjun78.chatgpt.site",
+    "storageKey": "course-progress:v1:engineering-math",
+    "legacyStorageKeys": ["engineering-math-studio-v1"],
+    "completionField": "complete",
+    "recentFields": ["lastHandoutLesson", "lastLesson"]
+  },
+  {
+    "id": "linear-algebra",
+    "path": "linear-algebra",
+    "source": "../linear-algebra/dist",
+    "title": "线性代数",
+    "shortTitle": "线性代数",
+    "description": "沿教材顺序学习矩阵、向量和空间几何，课内直读教材原页。",
+    "feature": "向量图 · 教材原页",
+    "theme": "violet",
+    "homeHash": "#/",
+    "oldOrigin": "https://xianxing-gongke-lab.luofangjun78.chatgpt.site",
+    "storageKey": "xianxing-course-v1",
+    "completionField": "completed",
+    "recentFields": ["recent"]
+  }
+]

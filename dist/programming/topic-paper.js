@@ -1,0 +1,108 @@
+(() => {
+  "use strict";
+
+  const choice = (topicId, title, prompt, options, correct, explanation) =>
+    ({ kind: "choice", topicId, title, prompt, options, correct, explanation, points: 4 });
+  const fill = (topicId, title, prompt, snippet, accepted, explanation) =>
+    ({ kind: "fill", topicId, title, prompt, snippet, accepted, explanation, points: 6 });
+
+  const questions = [
+    choice("radix-expansion", "二进制小数", "将二进制数 1011.01 换算为十进制，结果是多少？",
+      ["11.25", "11.5", "10.25", "13.25"], 0, "整数部分为 8+2+1=11。小数部分的第二位是 1，对应 2⁻²=0.25。"),
+    choice("scanf-formats", "部分输入成功", "已声明 <code>int n; double x;</code>。用 <code>scanf(\"%d%lf\", &amp;n, &amp;x)</code> 读入 <code>17 x</code>，返回值是什么？",
+      ["0", "1", "2", "EOF"], 1, "第一个转换成功，n 得到 17。第二个在字符 x 处匹配失败，返回成功赋值的项目数 1。"),
+    fill("printf-format", "格式化输出", "写出方括号之间输出的四个字符，保留开头的零。",
+      'printf("[%04d]", 12);', ["0012"], "%04d 为整数指定至少 4 列，长度不够时在前面补 0。"),
+    fill("convert-before-after", "转换时机", "按 <code>%.2f</code> 的格式写出输出的值。",
+      'int n = 7;\ndouble x = (double)(n / 4) + (double)n / 4;\nprintf("%.2f", x);',
+      ["2.75"], "左边先求整数商 1 再转为 double。右边先转换 n，再求浮点商 1.75，相加为 2.75。"),
+    fill("loop-nesting", "continue 后的累加", "写出运行以下语句后 sum 的整数值。",
+      "int sum = 0;\nfor (int i = 1; i <= 6; ++i) {\n    if (i % 3 == 0) continue;\n    sum += i;\n}",
+      ["12"], "i 为 3、6 时跳过相加。其余累加项是 1、2、4、5，总计为 12。"),
+    choice("fish-backtracking", "分鱼约束", "每轮先扔掉一条，再把剩下的鱼等分为 5 份并拿走一份。轮前鱼数为 n 且每份至少一条，哪个判断检查本轮可执行？",
+      ["<code>n % 5 == 0</code>", "<code>n % 4 == 1</code>", "<code>n >= 6 &amp;&amp; n % 5 == 1</code>", "<code>n / 5 == 1</code>"],
+      2, "至少有 6 条才可能扔掉 1 条后分成 5 份。n−1 还必须被 5 整除，所以 n 除以 5 的余数为 1。"),
+    choice("header-guards", "多文件构建", "两个源文件需要调用同一个自定义函数。怎样组织声明和定义，可以共享接口并正常链接？",
+      ["每个源文件定义同一个外部函数", "只在头文件里写调用语句", "通过将调用写在函数体顶端完成链接", "头文件放声明，一个源文件放定义"],
+      3, "调用方都包含同一份原型，定义集中在一个源文件，构建时把其目标文件一起链接。"),
+    choice("recursive-maximum", "递归最大值的临界返回", "定义递归函数 <code>find_max(best)</code>，best 保留目前最大有效值。读到约定的终止标志时应返回什么？",
+      ["输入中的终止标志", "best", "0", "下一次读取的值"],
+      1, "进入这一层时 best 已经包含所有有效项的最大值。终止标志不属于数据，直接返回已有最大值。"),
+    choice("arrays-as-parameters", "数组参数里的 sizeof", "函数定义使用 <code>void f(int a[])</code>。表达式 <code>sizeof a</code> 对应哪个大小？",
+      ["一个 int 元素", "调用者数组的字节数", "调整后的指针类型", "实际已初始化的元素个数"],
+      2, "数组形参调整为 int 指针，调用者数组的长度应作为参数传入。"),
+    choice("string-library", "拼接容量", "现有 C 字符串长度为 5，要把一个长度为 4 的字符串拼接到末尾，目标数组最少需要多少字节？",
+      ["5", "9", "10", "11"], 2, "拼接后有 9 个有效字符，再加结尾的空字符，至少要留 10 字节。"),
+    choice("matrix-saddle", "鞍点判断", "矩阵两行是 [6,2] 和 [7,5]。按课件中行最大、列最小的定义，鞍点的坐标是什么？下标从 0 开始。",
+      ["(1,0)", "(0,0)", "(0,1)", "(1,1)"], 1, "第一行最大值是 6。第一列是 6、7，最小值也是 6，所以 (0,0) 满足两个条件。"),
+    choice("realloc-pattern", "扩容失败", "设 <code>int *next = realloc(p, bytes);</code>，bytes 为正，next 等于 NULL。哪个处理是正确的？",
+      ["p 已自动释放", "继续把新增位置当成有效容量", "p 必须赋值为 next", "p 仍可用于原先的分配块"],
+      3, "非零大小的扩容失败时旧分配仍在。暂时保留原地址和容量，继续使用或按需要释放。"),
+    choice("pc-ir-cycle", "PC 与 IR", "取指时，指令地址与取出的指令内容分别在哪个部件中？",
+      ["地址在 PC，指令在 IR", "地址在 IR，指令在 PC", "都在 ALU", "都写入数据总线寄存器"],
+      0, "PC 提供指令地址，当前已取出的指令进入 IR，再交由控制器译码。"),
+    choice("round-robin", "分时时间片", "A 与 B 同时就绪，A 排在前面，各需 4 与 3 个时间单位。时间片为 2，假设无切换开销，A 在哪个时刻做完？",
+      ["时刻 4", "时刻 5", "时刻 6", "时刻 7"], 2,
+      "A 执行 [0,2)，B 执行 [2,4)，A 再执行 [4,6) 完成，最后 B 用 1 单位完成。"),
+    choice("cloud-edge-device", "云边端的任务安排", "设备在网络中断期间也必须立即报告现场危险，同时每天汇总全网数据。较合适的划分是什么？",
+      ["危险判断和汇总都要等远程云端", "危险判断在端侧，跨地点汇总交云端", "两项都只在设备断网时运行", "上传全部输入后再判断危险"],
+      1, "紧急判断在端侧可减少网络依赖与等待，跨地点汇总适合使用云端计算资源。"),
+    {
+      kind: "function", topicId: "binary-range", title: "返回第一个命中的下标", points: 16,
+      prompt: "写 <code>int first_index(int a[], int n, int key)</code>。已知前 n 个元素按非降序排列。返回 key 首次出现的下标，找不到返回 -1。可以用折半查找。",
+      inputFormat: "裁判读取 n 和 key，再读取 n 个有序整数，0 ≤ n ≤ 100。",
+      outputFormat: "输出函数返回的整数，下标从 0 开始。",
+      samples: [
+        { input: "7 3\n1 2 3 3 3 4 8", output: "2" },
+        { input: "5 9\n0 1 3 6 8", output: "-1" },
+        { input: "0 1", output: "-1" },
+      ],
+      driver: [
+        "#include <stdio.h>",
+        "int first_index(int a[], int n, int key);",
+        "int main(void) {",
+        "    int a[100], n, key;",
+        '    if (scanf("%d%d", &n, &key) != 2 || n < 0 || n > 100) return 0;',
+        "    for (int i = 0; i < n; ++i) {",
+        "        int value;",
+        '        if (scanf("%d", &value) != 1) return 0;',
+        "        a[i] = value;",
+        "    }",
+        '    printf("%d\\n", first_index(a, n, key));',
+        "    return 0;",
+        "}",
+      ].join("\n"),
+      solutionCode: [
+        "int first_index(int a[], int n, int key) {",
+        "    int lo = 0, hi = n;",
+        "    while (lo < hi) {",
+        "        int mid = lo + (hi - lo) / 2;",
+        "        if (a[mid] < key) lo = mid + 1;",
+        "        else hi = mid;",
+        "    }",
+        "    return lo < n && a[lo] == key ? lo : -1;",
+        "}",
+      ].join("\n"),
+      rubric: [
+        { points: 6, body: "用初始搜索区间 [0,n) 并正确维护边界，每轮至少排除一个位置。" },
+        { points: 6, body: "发现中点值大于或等于 key 时收紧右边界，求出第一个不小于 key 的位置。" },
+        { points: 4, body: "循环后先检查下标是否在范围内，再确认是否等于 key，覆盖空数组与找不到的情况。" },
+      ],
+      explanation: "查找第一个大于等于 key 的边界。判定命中之前应保留所有可能更早的位置。lo 也可能等于 n，需要先做范围判断。",
+    },
+  ];
+
+  window.CLAB_TOPIC_PAPER = {
+    id: "course-detail-review",
+    type: "course",
+    stage: "课件练习",
+    title: "课件测验 · 知识点查漏",
+    subtitle: "进制、输入输出、递归、指针与系统原理",
+    minutes: 30,
+    questions: questions.map((question, index) => ({
+      ...question,
+      id: "course-detail-review-" + (index + 1),
+      number: String(index + 1),
+    })),
+  };
+})();
