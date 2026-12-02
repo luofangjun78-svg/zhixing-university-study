@@ -2,5 +2,9 @@
   "name": "zhixing-university-study",
   "type": "module",
   "private": true,
-  "scripts": { "build": "node build.mjs" }
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node build.mjs",
+    "sync:courses": "node scripts/sync-courses.mjs"
+  }
 }
