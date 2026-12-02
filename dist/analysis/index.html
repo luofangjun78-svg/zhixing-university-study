@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="按课程课件复习工科数学分析，支持查看 PDF 原件、逐页对照和随堂自测。">
+  <title>工科数学分析 · 学习空间</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="demos.css">
+  <link rel="stylesheet" href="course-layout.css">
+  <link rel="stylesheet" href="study-tools.css">
+  <link rel="stylesheet" href="handouts.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/katex/auto-render.min.js"></script>
+  <script defer src="foundations.js"></script>
+  <script defer src="advanced.js"></script>
+  <script defer src="handout-files.js"></script>
+  <script defer src="handout-lessons-a.js"></script>
+  <script defer src="handout-lessons-b.js"></script>
+  <script defer src="handout-lessons-c.js"></script>
+  <script defer src="handout-course.js"></script>
+  <script defer src="course.js"></script>
+  <script defer src="demos.js"></script>
+  <script defer src="course-progress.js"></script>
+  <script defer src="course-components.js"></script>
+  <script defer src="handout-components.js"></script>
+  <script defer src="study-tools.js"></script>
+  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="../shared/site.css">
+</head>
+<body data-university-course="analysis">
+  <a href="#main-content" class="skip-link">跳到主要内容</a>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="学习导航">
+      <a class="brand" href="#home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M8 25V10m0 15h21" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" stroke-linecap="round"/><path d="M9 22c4 .4 6.5-1.8 8.4-5.5C19.1 13 21 9 27 9" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/><circle cx="23" cy="9.7" r="2.8" fill="currentColor"/></svg></span>
+        <span><strong id="brand-title">课程学习</strong><small>学习空间</small></span>
+      </a>
+      <button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="关闭导航"></button>
+      <nav id="sidebar-nav"></nav>
+      <div class="sidebar-bottom" id="sidebar-progress"></div>
+    </aside>
+    <button class="mobile-overlay" id="mobile-overlay" type="button" tabindex="-1" aria-hidden="true" hidden></button>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <button class="icon-button menu-button" id="menu-button" type="button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false"></button>
+          <div class="breadcrumbs" id="breadcrumbs"></div>
+          <button class="top-search" id="open-search" aria-haspopup="dialog"><span id="top-search-icon" class="icon-wrap"></span><span class="search-label">搜索知识点</span><kbd id="search-shortcut"></kbd></button>
+        </div>
+      </header>
+      <main class="main" id="main-content" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="search-dialog" class="search-dialog" aria-label="搜索知识点">
+    <div class="search-dialog-head"><span id="dialog-search-icon" class="icon-wrap"></span><label class="sr-only" for="search-input">输入章节、知识点或题目</label><input id="search-input" type="search" placeholder="搜索导数、极限、泰勒公式…" autocomplete="off"><button type="button" id="close-search" class="icon-button" aria-label="关闭搜索"></button></div>
+    <div id="search-results" class="search-results" aria-live="polite"></div>
+  </dialog>
+  <dialog id="submit-dialog" class="confirm-dialog" aria-labelledby="submit-title">
+    <form method="dialog"><h2 id="submit-title">提交答卷</h2><p id="submit-message"></p><div class="actions"><button class="button compact secondary" value="cancel">返回作答</button><button class="button compact primary" value="submit">确认交卷</button></div></form>
+  </dialog>
+  <div role="status" id="toast" class="toast" hidden></div>
+  <noscript>请启用 JavaScript 以使用课程、互动图像和浏览器学习记录。</noscript>
+  <script defer src="../shared/catalog.js"></script>
+  <script defer src="../shared/progress.js"></script>
+  <script defer src="../shared/shell.js"></script>
+  <script defer src="../shared/analysis-course.js"></script>
+</body>
+</html>

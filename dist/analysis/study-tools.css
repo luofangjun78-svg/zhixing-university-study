@@ -1,0 +1,123 @@
+.course-study-actions {
+  margin-top: .85rem;
+}
+
+.course-audio .course-study-actions {
+  margin-top: 0;
+}
+
+.course-audio button[aria-disabled="true"] {
+  cursor: default;
+  opacity: .65;
+}
+
+.course-study-status,
+.course-study-attempts {
+  color: var(--muted, #59657d);
+  font-size: .9rem;
+}
+
+.course-study-status:not(:empty) {
+  margin-top: .65rem;
+}
+
+.course-study-status[data-status="correct"] {
+  color: var(--green, #087b67);
+  font-weight: 700;
+}
+
+.course-study-status[data-status="incorrect"] {
+  color: var(--red, #a42c49);
+  font-weight: 700;
+}
+
+.course-study-fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.course-study-options .option {
+  min-height: 44px;
+}
+
+.course-study-options .option[data-result="correct"] {
+  border-color: #9edbcc;
+  background: var(--green-soft, #e6f7f0);
+}
+
+.course-study-options .option[data-result="incorrect"] {
+  border-color: #efb9c7;
+  background: var(--red-soft, #fff0f3);
+}
+
+.course-study-option-marker {
+  color: var(--muted, #59657d);
+  font-size: .82rem;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.course-study-option-marker:empty {
+  display: none;
+}
+
+.course-study-options [data-result="correct"] .course-study-option-marker {
+  color: var(--green, #087b67);
+}
+
+.course-study-options [data-result="incorrect"] .course-study-option-marker {
+  color: var(--red, #a42c49);
+}
+
+.course-study-written-label {
+  display: block;
+  font-weight: 650;
+  margin: .8rem 0 .4rem;
+}
+
+.course-study-feedback {
+  min-width: 0;
+  padding: 1rem 1.05rem;
+  margin-top: .9rem;
+  border: 1px solid var(--line, #e5e9f3);
+  border-radius: .75rem;
+  background: #fafbff;
+}
+
+.course-study-feedback h3 {
+  font-size: 1rem;
+}
+
+.course-study-feedback h3 + p {
+  margin-top: .35rem;
+}
+
+.course-study-feedback ol {
+  margin: .6rem 0;
+}
+
+.course-study-feedback-heading {
+  margin-bottom: .65rem;
+}
+
+.course-study-self {
+  margin-top: .85rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--line, #e5e9f3);
+}
+
+.course-study-self .actions {
+  margin-top: .6rem;
+}
+
+@media (max-width: 515px) {
+  .course-study-options .option {
+    flex-wrap: wrap;
+  }
+
+  .course-study-option-marker {
+    margin-inline-start: 0;
+  }
+}

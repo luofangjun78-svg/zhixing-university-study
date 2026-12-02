@@ -1,0 +1,516 @@
+(() => {
+  'use strict';
+
+  const palette = {
+    ink: '#15203b', muted: '#506384', blue: '#3158e9', teal: '#008d8b',
+    amber: '#bb632c', grid: '#e0e9f7', axis: '#8495b4', white: '#fff'
+  };
+  let uniqueId = 0;
+  const nextId = () => 'math-lab-' + ++uniqueId;
+  const format = (number, places = 3) => {
+    const rounded = Number(number.toFixed(places));
+    return Object.is(rounded, -0) ? '0' : String(rounded).replace('-', '−');
+  };
+  const signed = (number, places = 3) => number > 0 ? '+' + format(number, places) : format(number, places);
+  const choice = (key, label, options, initial) => ({key, label, options, initial});
+  const slider = (key, label, min, max, step, initial) => ({key, label, min, max, step, initial});
+
+  function frame(xMin, xMax, yMin, yMax, settings = {}) {
+    const {
+      width = 620, height = 305, xLabel = 'x', yLabel = 'y',
+      xTicks = [], yTicks = [], left = 55, right = 26, top = 25, bottom = 42,
+      anchorX = 0, anchorY = 0
+    } = settings;
+    const x1 = left;
+    const x2 = width - right;
+    const y1 = top;
+    const y2 = height - bottom;
+    const id = nextId();
+    const x = (value) => x1 + (value - xMin) / (xMax - xMin) * (x2 - x1);
+    const y = (value) => y2 - (value - yMin) / (yMax - yMin) * (y2 - y1);
+    const xValue = (value) => xMin + (value - x1) / (x2 - x1) * (xMax - xMin);
+    const plot = {x, y, xValue, width, height, x1, x2, y1, y2, id};
+    plot.line = (a, b, c, d, color, options) => line(x(a), y(b), x(c), y(d), color, options);
+    plot.dot = (a, b, color, options) => dot(x(a), y(b), color, options);
+    plot.rect = (a, b, c, d, fill, options) => rect(x(a), y(d), x(c) - x(a), y(b) - y(d), fill, options);
+    plot.path = (fn, a, b, color, options) => {
+      const coords = Array.from({length: 81}, (_, index) => {
+        const t = a + (b - a) * index / 80;
+        return [x(t), y(fn(t))];
+      });
+      return polyline(coords, color, options);
+    };
+    plot.text = (a, b, text, color, options) => label(x(a), y(b), text, color, options);
+    plot.draw = (content, overlay = '', underlay = '') => {
+      const verticalAxis = Math.max(x1, Math.min(x2, x(anchorX)));
+      const horizontalAxis = Math.max(y1, Math.min(y2, y(anchorY)));
+      const grid = xTicks.map((value) => line(x(value), y1, x(value), y2, palette.grid, {width: 1})).join('')
+        + yTicks.map((value) => line(x1, y(value), x2, y(value), palette.grid, {width: 1})).join('');
+      const ticks = xTicks.map((value) => label(x(value), y2 + 20, format(value), palette.muted, {align: 'middle'})).join('')
+        + yTicks.map((value) => label(x1 - 8, y(value) + 4, format(value), palette.muted, {align: 'end'})).join('');
+      return `
+        <defs><clipPath id="${id}"><rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}"/></clipPath></defs>
+        ${rect(x1, y1, x2 - x1, y2 - y1, '#fff', {stroke: palette.grid})}
+        <g clip-path="url(#${id})">${underlay}</g>
+        ${grid}
+        ${line(x1, horizontalAxis, x2, horizontalAxis, palette.axis, {width: 1.25})}
+        ${line(verticalAxis, y1, verticalAxis, y2, palette.axis, {width: 1.25})}
+        ${ticks}
+        ${label(x2 + 8, horizontalAxis + 4, xLabel, palette.muted)}
+        ${label(verticalAxis + 7, y1 - 8, yLabel, palette.muted)}
+        <g clip-path="url(#${id})">${content}</g>
+        ${overlay}`;
+    };
+    return plot;
+  }
+
+  function line(x1, y1, x2, y2, color, {width = 2, dash = '', opacity = 1} = {}) {
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}" opacity="${opacity}" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+  }
+
+  function polyline(coords, color, {width = 2.7, dash = '', opacity = 1} = {}) {
+    const points = coords.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+    return `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}" opacity="${opacity}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+
+  function rect(x, y, width, height, fill, {stroke = 'none', opacity = 1} = {}) {
+    return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}" stroke="${stroke}" opacity="${opacity}" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  function dot(x, y, color, {radius = 5, hollow = false} = {}) {
+    return `<circle cx="${x}" cy="${y}" r="${radius}" fill="${hollow ? palette.white : color}" stroke="${hollow ? color : palette.white}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  function label(x, y, text, color = palette.ink, {align = 'start', weight = 600, size = 13} = {}) {
+    return `<text x="${x}" y="${y}" text-anchor="${align}" fill="${color}" font-weight="${weight}" font-size="${size}">${text}</text>`;
+  }
+
+  function polygon(coords, fill, stroke = 'none') {
+    return `<polygon points="${coords.map((point) => point.join(',')).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  function arrow(start, end, color) {
+    const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+    const tip = [end];
+    for (const turn of [-0.48, 0.48]) {
+      tip.push([end[0] - 11 * Math.cos(angle + turn), end[1] - 11 * Math.sin(angle + turn)]);
+    }
+    return line(...start, ...end, color, {width: 2.6}) + polygon(tip, color);
+  }
+
+  function mount(root, {instruction, charts, controls, update, hero = false}) {
+    root.classList.add('math-lab');
+    if (hero) root.classList.add('math-lab--hero');
+    const specs = controls.map((control) => ({...control, id: nextId()}));
+    root.innerHTML = `
+      ${hero ? '<div class="math-lab-hero-header"><span>割线与切线</span><span class="math-lab-hero-function">f(x) = x²</span></div>' : ''}
+      ${instruction ? `<p class="math-lab-instruction">${instruction}</p>` : ''}
+      <div class="math-lab-visuals${charts.length > 1 ? ' math-lab-visuals--pair' : ''}">
+        ${charts.map(({name, width = 620, height = 305, caption, drag}) => `
+          <figure class="math-lab-chart">
+            ${caption ? `<figcaption>${caption}</figcaption>` : ''}
+            <svg role="img" aria-label="${name}" viewBox="0 0 ${width} ${height}"${drag ? ' data-draggable' : ''}></svg>
+          </figure>`).join('')}
+      </div>
+      <div class="math-lab-controls">
+        ${specs.map(({id, label: name, options, min, max, step, initial}) => `<div class="math-lab-control">
+          <label for="${id}">${name}${options ? '' : `<output for="${id}"></output>`}</label>
+          ${options ? `<select id="${id}">${options.map(([value, text]) => `<option value="${value}"${initial === value ? ' selected' : ''}>${text}</option>`).join('')}</select>`
+            : `<input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${initial}">`}
+        </div>`).join('')}
+      </div>
+      ${hero ? '<p class="math-lab-hero-result" aria-live="polite"></p>'
+        : '<dl class="math-lab-values"></dl><p class="math-lab-explanation" aria-live="polite"></p>'}`;
+    const svgs = [...root.querySelectorAll('svg')];
+    const inputs = specs.map(({id}) => root.querySelector('#' + id));
+    const outputs = specs.map(({id, options}) => options ? null : root.querySelector('output[for="' + id + '"]'));
+    const numbers = root.querySelector('.math-lab-values');
+    const explanation = root.querySelector(hero ? '.math-lab-hero-result' : '.math-lab-explanation');
+    const render = () => {
+      const state = Object.fromEntries(specs.map(({key, options}, index) => {
+        const value = options ? inputs[index].value : Number(inputs[index].value);
+        if (outputs[index]) outputs[index].textContent = format(value);
+        return [key, value];
+      }));
+      const {plots, values, note} = update(state);
+      plots.forEach((content, index) => { svgs[index].innerHTML = content; });
+      if (numbers) {
+        numbers.innerHTML = values.map(([name, value]) => `<div class="math-lab-value"><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+      }
+      explanation.innerHTML = note;
+    };
+    inputs.forEach((input) => input.addEventListener('input', render));
+    charts.forEach(({drag}, index) => {
+      if (!drag) return;
+      const svg = svgs[index];
+      const input = inputs[specs.findIndex(({key}) => key === drag.key)];
+      const applyPoint = (event) => {
+        const transform = svg.getScreenCTM();
+        if (!transform) return;
+        const point = svg.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        input.value = String(drag.plot.xValue(point.matrixTransform(transform.inverse()).x));
+        render();
+      };
+      svg.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        svg.setPointerCapture(event.pointerId);
+        applyPoint(event);
+      });
+      svg.addEventListener('pointermove', (event) => {
+        if (svg.hasPointerCapture(event.pointerId)) applyPoint(event);
+      });
+    });
+    render();
+  }
+
+  function sequence(root) {
+    const chart = frame(0, 42, -0.08, 1.64, {
+      xLabel: 'n', yLabel: 'aₙ', xTicks: [1, 10, 20, 30, 40], yTicks: [0, .5, 1, 1.5]
+    });
+    const term = (n) => 1 + (-1) ** n / n;
+    mount(root, {
+      instruction: '拖动图上的蓝点或调整项数 n。观察奇数项和偶数项怎样从两侧接近水平线。',
+      charts: [{name: '交错数列及其极限 1', drag: {key: 'n', plot: chart}}],
+      controls: [slider('n', '项数 n', 1, 40, 1, 8)],
+      update({n}) {
+        const current = term(n);
+        const dots = Array.from({length: 40}, (_, index) => {
+          const k = index + 1;
+          return chart.dot(k, term(k), k % 2 ? '#7893cf' : '#47a6a5', {radius: 3.4});
+        }).join('');
+        const content = chart.line(0, 1, 42, 1, palette.teal, {dash: '7 5'})
+          + chart.line(n, 0, n, current, palette.blue, {width: 1.2, dash: '3 4'})
+          + dots + chart.dot(n, current, palette.blue, {radius: 7});
+        return {
+          plots: [chart.draw(content, chart.text(41, 1.08, '极限 1', palette.teal, {align: 'end'}))],
+          values: [['当前项 aₙ', format(current, 5)], ['到极限的距离 |aₙ − 1|', '1/' + n + ' ≈ ' + format(1 / n, 5)]],
+          note: 'aₙ = 1 + (−1)ⁿ/n。奇数项低于 1，偶数项高于 1，两侧的偏差都等于 1/n，因此 aₙ 收敛到 1。'
+        };
+      }
+    });
+  }
+
+  function oneSided(root) {
+    const chart = frame(-2.2, 2.2, -1.25, 3.5, {
+      xTicks: [-2, -1, 0, 1, 2], yTicks: [-1, 0, 1, 2, 3]
+    });
+    mount(root, {
+      instruction: '分别从左右拖动蓝点靠近 x = 0，再把它停在 x = 0。空心圆表示该分支接近的高度。',
+      charts: [{name: '分段函数在零点的左右极限', drag: {key: 'x', plot: chart}}],
+      controls: [slider('x', '取点 x', -2, 2, .01, -.75)],
+      update({x}) {
+        const y = x < 0 ? 1 + x : x > 0 ? 3 - x : 2;
+        const content = chart.line(-2.2, -1.2, 0, 1, palette.blue, {width: 2.9})
+          + chart.line(0, 3, 2.2, .8, palette.teal, {width: 2.9})
+          + chart.dot(0, 1, palette.blue, {hollow: true})
+          + chart.dot(0, 3, palette.teal, {hollow: true})
+          + chart.dot(0, 2, palette.ink, {radius: 5.5})
+          + chart.line(x, 0, x, y, palette.ink, {width: 1.2, dash: '4 4'})
+          + chart.dot(x, y, palette.blue, {radius: 7});
+        const messages = x < 0 ? '当前在左支 f(x) = 1 + x，沿左支接近 0 时，函数值趋近 1。'
+          : x > 0 ? '当前在右支 f(x) = 3 − x，沿右支接近 0 时，函数值趋近 3。'
+            : '当前实心点表示 f(0) = 2。极限考察的是 x ≠ 0 的邻近点。';
+        return {
+          plots: [chart.draw(content,
+            chart.text(-.15, 1.15, '左极限 1', palette.blue, {align: 'end'})
+              + chart.text(.13, 3.15, '右极限 3', palette.teal))],
+          values: [['f(x)', format(y)], ['x → 0⁻', '1'], ['x → 0⁺', '3']],
+          note: messages + ' 由于左右极限不同，x → 0 的双侧极限不存在。'
+        };
+      }
+    });
+  }
+
+  function epsilon(root) {
+    const chart = frame(.35, 1.65, -.18, 2.72, {
+      xTicks: [.5, .75, 1, 1.25, 1.5], yTicks: [0, .5, 1, 1.5, 2, 2.5], anchorX: .35
+    });
+    mount(root, {
+      instruction: '先调整输出容差 ε，再调整输入半径 δ。观察加粗曲线在 x 的开区间 (1 − δ, 1 + δ) 上是否全被水平蓝带包住。',
+      charts: [{name: '平方函数在 x = 1 处的 epsilon delta 图'}],
+      controls: [slider('epsilon', '输出容差 ε', .05, 1.1, .01, .48), slider('delta', '输入半径 δ', .02, .55, .01, .2)],
+      update({epsilon: tolerance, delta}) {
+        const boundary = 2 * delta + delta ** 2;
+        const valid = boundary <= tolerance + 1e-12;
+        const highlights = chart.rect(.35, 1 - tolerance, 1.65, 1 + tolerance, '#dfe9ff')
+          + chart.rect(1 - delta, -.18, 1 + delta, 2.72, '#c4eee9', {opacity: .55});
+        const content = chart.line(.35, 1 - tolerance, 1.65, 1 - tolerance, palette.blue, {dash: '5 5', width: 1.4})
+          + chart.line(.35, 1 + tolerance, 1.65, 1 + tolerance, palette.blue, {dash: '5 5', width: 1.4})
+          + chart.line(1 - delta, -.18, 1 - delta, 2.72, palette.teal, {dash: '5 5', width: 1.4})
+          + chart.line(1 + delta, -.18, 1 + delta, 2.72, palette.teal, {dash: '5 5', width: 1.4})
+          + chart.path((x) => x * x, .35, 1.65, '#7691ce', {width: 1.9})
+          + chart.path((x) => x * x, 1 - delta, 1 + delta, valid ? palette.teal : palette.amber, {width: 3.7})
+          + chart.dot(1, 1, palette.ink)
+          + chart.dot(1 - delta, (1 - delta) ** 2, palette.teal, {hollow: true})
+          + chart.dot(1 + delta, (1 + delta) ** 2, palette.teal, {hollow: true});
+        const conclusion = valid ? '这个 δ 可行。即使边界误差刚好等于 ε，输入区间的端点也已经排除。'
+          : '这个 δ 过大。靠近右端点的区间内部仍有点超出输出容差，请减小 δ。';
+        return {
+          plots: [chart.draw(content, '', highlights)],
+          values: [['当前输入条件', '0 &lt; |x − 1| &lt; ' + format(delta)], ['当前输出要求', '|x² − 1| &lt; ' + format(tolerance)], ['区间内误差的上确界', format(boundary, 5)]],
+          note: '当 0 &lt; δ &lt; 1 时，区间左端的边界误差为 2δ − δ²，右端为 2δ + δ²。' + conclusion + ' 任意 ε &gt; 0 都可选 δ = min(1/2, ε/3)，因为 |x² − 1| = |x − 1||x + 1| &lt; 3δ ≤ ε。又因为 f(1) = 1，函数在这里连续。'
+        };
+      }
+    });
+  }
+
+  function secant(root, hero = false) {
+    const xMin = hero ? -.75 : -.6;
+    const xMax = hero ? 2.22 : 2.65;
+    const width = hero ? 480 : 620;
+    const height = hero ? 193 : 305;
+    const yMax = hero ? 4.35 : 6.45;
+    const chart = frame(xMin, xMax, -.35, yMax, {
+      width, height, xTicks: [-.5, 0, .5, 1, 1.5, 2],
+      yTicks: hero ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6],
+      left: hero ? 31 : 55, right: hero ? 21 : 26,
+      top: hero ? 17 : 25, bottom: hero ? 25 : 42
+    });
+    mount(root, {
+      hero,
+      instruction: hero ? '' : '把蓝点 Q 拖向固定的黑点 P，或使用滑块改变 Q 的横坐标。比较实线割线与虚线切线。',
+      charts: [{name: '平方函数的割线与切线，固定点 P 位于 (1, 1)', width, height, drag: {key: 'x', plot: chart}}],
+      controls: [slider('x', hero ? '拖动蓝点 Q 或调整 x' : '动点 Q 的横坐标 x', .12, hero ? 2 : 2.45, .01, 1.67)],
+      update({x}) {
+        const sharedPoint = x === 1;
+        const y = x * x;
+        const slope = x + 1;
+        const content = chart.path((t) => t * t, xMin, xMax, palette.blue, {width: hero ? 2.8 : 3.2})
+          + chart.line(xMin, 2 * xMin - 1, xMax, 2 * xMax - 1, palette.teal, {dash: '7 5', width: 2})
+          + (sharedPoint ? '' : chart.line(xMin, 1 + slope * (xMin - 1), xMax, 1 + slope * (xMax - 1), palette.amber, {width: 2.4}))
+          + chart.line(x, 0, x, y, '#7b95dc', {dash: '4 4', width: 1.25})
+          + chart.dot(1, 1, palette.ink, {radius: 5.8})
+          + (sharedPoint ? '' : chart.dot(x, y, palette.blue, {radius: 7}));
+        const annotations = label(chart.x(1) - 9, chart.y(1) + 15, 'P', palette.ink, {align: 'end'})
+          + (sharedPoint || Math.abs(x - 1) < .12 ? '' : label(chart.x(x) + 10, chart.y(y) - 5, 'Q', palette.blue));
+        const values = [['Δx = x − 1', signed(x - 1)], ['割线斜率', sharedPoint ? '重合时无割线' : format(slope)], ['切线斜率 f′(1)', '2']];
+        const fullNote = sharedPoint
+          ? 'P 与 Q 重合，此时差商分母为 0。导数来自差商的极限：当 x ≠ 1 时，(x² − 1)/(x − 1) = x + 1，故 x → 1 时斜率趋近 2。'
+          : '橙色割线的斜率为 (x² − 1)/(x − 1) = x + 1。x 接近 1 时，斜率趋近 2，割线趋近青色虚线所示的切线。';
+        const heroNote = sharedPoint ? '两点重合时，割线斜率无定义，切线斜率为 2。'
+          : '<span class="math-lab-hero-secant">割线斜率 ' + format(slope) + '</span>　·　<span class="math-lab-hero-tangent">切线斜率 2</span>';
+        return {plots: [chart.draw(content, annotations)], values, note: hero ? heroNote : fullNote};
+      }
+    });
+  }
+
+  function derivative(root) {
+    const fn = (x) => x ** 3 - 3 * x;
+    const derivativeFn = (x) => 3 * x ** 2 - 3;
+    const chart = frame(-1.98, 1.98, -3.65, 8.75, {
+      xTicks: [-1.5, -1, 0, 1, 1.5], yTicks: [-3, -2, 0, 2, 4, 6, 8]
+    });
+    mount(root, {
+      instruction: '移动取点 x。蓝色实线是 f，青色虚线是 f′。比较导数的符号和函数曲线的升降。',
+      charts: [{name: '三次函数与导函数的同轴对照'}],
+      controls: [slider('x', '横坐标 x', -1.9, 1.9, .01, .45)],
+      update({x}) {
+        const d = derivativeFn(x);
+        const content = chart.path(fn, -1.98, 1.98, palette.blue)
+          + chart.path(derivativeFn, -1.98, 1.98, palette.teal, {dash: '7 5'})
+          + chart.line(x, -3.65, x, 8.75, palette.axis, {dash: '3 4', width: 1})
+          + chart.dot(x, fn(x), palette.blue, {radius: 6.1})
+          + chart.dot(x, d, palette.teal, {radius: 6.1});
+        const center = chart.rect(-1, -3.65, 1, 8.75, '#ffe9d7', {opacity: .65});
+        const outer = chart.rect(-1.98, -3.65, -1, 8.75, '#dcf5ef', {opacity: .65})
+          + chart.rect(1, -3.65, 1.98, 8.75, '#dcf5ef', {opacity: .65});
+        const labels = chart.text(-1.55, 7.6, '递增', palette.teal, {align: 'middle'})
+          + chart.text(0, 7.6, '递减', palette.amber, {align: 'middle'})
+          + chart.text(1.55, 7.6, '递增', palette.teal, {align: 'middle'});
+        const conclusion = d > 0 ? '当前点位于递增区间。' : d < 0 ? '当前点位于递减区间。'
+          : x < 0 ? 'x = −1 处导数从正变负，是局部极大点。' : 'x = 1 处导数从负变正，是局部极小点。';
+        return {
+          plots: [chart.draw(content, labels, center + outer)],
+          values: [['f(x) = x³ − 3x', format(fn(x), 5)], ['f′(x) = 3x² − 3', format(d, 5)]],
+          note: conclusion + ' 由中值定理，区间内部导数始终为正时函数严格递增，始终为负时严格递减。这里分界点是 x = −1 和 x = 1。'
+        };
+      }
+    });
+  }
+
+  function riemann(root) {
+    const chart = frame(-.11, 2.13, -.3, 5.45, {
+      xTicks: [0, .5, 1, 1.5, 2], yTicks: [0, 1, 2, 3, 4, 5]
+    });
+    const fn = (x) => 1 + x ** 2;
+    const integral = 14 / 3;
+    mount(root, {
+      instruction: '改变分割数，再切换取样方式。每个矩形的高度取自蓝色曲线上对应的点。',
+      charts: [{name: '函数 1 + x² 在 0 到 2 上的黎曼矩形'}],
+      controls: [
+        slider('n', '矩形个数 n', 2, 36, 1, 6),
+        choice('sample', '取样位置', [['left', '左端点'], ['middle', '中点'], ['right', '右端点']], 'right')
+      ],
+      update({n, sample}) {
+        const step = 2 / n;
+        const offset = {left: 0, middle: .5, right: 1}[sample];
+        const rectangles = Array.from({length: n}, (_, index) => {
+          const left = index * step;
+          const right = (index + 1) * step;
+          const x = (index + offset) * step;
+          return {left, right, x, y: fn(x)};
+        });
+        const sum = rectangles.reduce((total, {y}) => total + y * step, 0);
+        const blocks = rectangles.map(({left, right, y}) => chart.rect(left, 0, right, y, '#d8e4ff', {stroke: '#9db5f7', opacity: .85})).join('');
+        const dots = rectangles.map(({x, y}) => chart.dot(x, y, palette.blue, {radius: 3.5})).join('');
+        const direction = sample === 'right' ? '函数在 [0, 2] 上递增，右端点和大于积分。'
+          : sample === 'left' ? '函数在 [0, 2] 上递增，左端点和小于积分。'
+            : '本例函数向上凸，每一小段内中点对应的矩形面积小于该段的曲线下面积。';
+        return {
+          plots: [chart.draw(blocks + chart.path(fn, 0, 2, palette.blue) + dots)],
+          values: [['矩形宽 Δx', '2/' + n + ' ≈ ' + format(step, 6)], ['黎曼和', format(sum, 6)], ['精确积分', '14/3 ≈ ' + format(integral, 6)], ['黎曼和 − 积分', signed(sum - integral, 6)]],
+          note: direction + ' 分割越细，三种取法都趋于同一个定积分 ∫₀²(1 + x²) dx = [x + x³/3]₀² = 14/3。'
+        };
+      }
+    });
+  }
+
+  function gradient(root) {
+    const width = 370;
+    const height = 290;
+    const domain = 1.3;
+    const chart = frame(-1.65, 1.65, -1.65, 1.65, {
+      width, height, left: 62, right: 62, top: 18, bottom: 26,
+      xTicks: [-1.5, -1, -.5, 0, .5, 1, 1.5], yTicks: [-1.5, -1, -.5, 0, .5, 1, 1.5]
+    });
+    const project = (x, y, z) => [185 + 60 * x - 57 * y, 163 + 22 * x + 22 * y - 22 * z];
+    const lattice = Array.from({length: 13}, (_, index) => -domain + 2 * domain * index / 12);
+    const samples = Array.from({length: 121}, (_, index) => -1.65 + 3.3 * index / 120);
+
+    mount(root, {
+      instruction: '修改系数 a 改变曲面形状，再移动点 (x, y)。右图的箭头给出该点的梯度方向，长度在图中固定。',
+      charts: [
+        {name: '可调二元函数三维曲面', width, height, caption: '曲面 z = ax² + y²'},
+        {name: '二元函数等高线与梯度方向', width, height, caption: 'xy 平面中的等高线与梯度'}
+      ],
+      controls: [
+        slider('a', '系数 a', -1.4, 1.4, .1, .6),
+        slider('x', '取点横坐标 x', -1.2, 1.2, .1, .6),
+        slider('y', '取点纵坐标 y', -1.2, 1.2, .1, -.5)
+      ],
+      update({a, x, y}) {
+        const fn = (u, v) => a * u ** 2 + v ** 2;
+        const gx = 2 * a * x;
+        const gy = 2 * y;
+        const magnitude = Math.hypot(gx, gy);
+        const base = project(x, y, 0);
+        const point = project(x, y, fn(x, y));
+        const floor = [project(-domain, -domain, 0), project(domain, -domain, 0),
+          project(domain, domain, 0), project(-domain, domain, 0)];
+        const wire = lattice.map((fixed) =>
+          polyline(lattice.map((t) => project(t, fixed, fn(t, fixed))), '#3466c9', {width: 1.1, opacity: .68})
+          + polyline(lattice.map((t) => project(fixed, t, fn(fixed, t))), '#368f99', {width: 1.1, opacity: .68})
+        ).join('');
+        const start = project(0, 0, 0);
+        const xEnd = project(domain + .29, 0, 0);
+        const yEnd = project(0, domain + .29, 0);
+        const zEnd = project(0, 0, 4.35);
+        const isometric = polygon(floor, '#edf4ff', '#c8d8f5')
+          + arrow(start, xEnd, palette.axis) + arrow(start, yEnd, palette.axis) + arrow(start, zEnd, palette.axis)
+          + label(xEnd[0] + 9, xEnd[1] + 4, 'x', palette.muted)
+          + label(yEnd[0] - 9, yEnd[1] + 4, 'y', palette.muted, {align: 'end'})
+          + label(zEnd[0] + 9, zEnd[1] - 4, 'z', palette.muted)
+          + wire + line(...base, ...point, palette.blue, {width: 1.6, dash: '4 4'})
+          + dot(...base, palette.blue, {hollow: true, radius: 4}) + dot(...point, palette.blue, {radius: 6});
+
+        const contours = [-1.2, -.65, -.22, .22, .65, 1.2, 1.8, 2.6, 3.4].map((level) => {
+          const branches = [-1, 1].map((sign) => {
+            let group = [];
+            const groups = [];
+            for (const u of samples) {
+              const square = level - a * u ** 2;
+              if (square >= 0) {
+                group.push([chart.x(u), chart.y(sign * Math.sqrt(square))]);
+              } else if (group.length) {
+                groups.push(group);
+                group = [];
+              }
+            }
+            if (group.length) groups.push(group);
+            return groups.map((coords) => polyline(coords, '#9bb4df', {width: 1.15})).join('');
+          });
+          return branches.join('');
+        }).join('');
+        const direction = magnitude ? arrow([chart.x(x), chart.y(y)],
+          [chart.x(x + .39 * gx / magnitude), chart.y(y + .39 * gy / magnitude)], palette.blue) : '';
+        const shape = a > 0 ? '曲面呈椭圆抛物面。' : a < 0 ? '曲面在原点附近呈鞍形。' : '曲面沿 x 方向保持同样的高度，形成抛物柱面。';
+        const conclusion = magnitude ? '沿蓝色箭头的单位方向前进，函数值在一阶近似下增长最快，最大方向导数等于梯度长度。'
+          : '当前位置的梯度为零，任一单位方向的一阶方向导数都是零。';
+        return {
+          plots: [isometric, chart.draw(contours + direction + chart.dot(x, y, palette.blue, {radius: 5.5}))],
+          values: [['f(x, y) = ax² + y²', format(fn(x, y), 5)], ['∇f = (2ax, 2y)', '(' + format(gx) + ', ' + format(gy) + ')'], ['梯度长度 ‖∇f‖', format(magnitude, 5)]],
+          note: shape + ' ' + conclusion
+        };
+      }
+    });
+  }
+
+  function doubleIntegral(root) {
+    const chart = frame(-.13, 1.17, -.2, 2.68, {
+      xTicks: [0, .25, .5, .75, 1], yTicks: [0, .5, 1, 1.5, 2, 2.5]
+    });
+    const integralFormula = (vertical) => {
+      const outer = vertical ? '<mn>1</mn>' : '<mi>k</mi>';
+      const innerLower = vertical ? '<mn>0</mn>' : '<mfrac><mi>y</mi><mi>k</mi></mfrac>';
+      const innerUpper = vertical ? '<mrow><mi>k</mi><mi>x</mi></mrow>' : '<mn>1</mn>';
+      const differentials = vertical ? '<mi>d</mi><mi>y</mi><mi>d</mi><mi>x</mi>' : '<mi>d</mi><mi>x</mi><mi>d</mi><mi>y</mi>';
+      return '<math><msubsup><mo>∫</mo><mn>0</mn>' + outer + '</msubsup>'
+        + '<msubsup><mo>∫</mo>' + innerLower + innerUpper + '</msubsup>'
+        + '<mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo><mspace width="0.2em"/>' + differentials + '</math>';
+    };
+    mount(root, {
+      instruction: '改变斜边斜率 k，再切换积分次序。滑动取点查看蓝色切片的起点和终点。',
+      charts: [{name: '三角形积分区域的竖切片或横切片'}],
+      controls: [
+        slider('k', '斜边斜率 k', .5, 2.5, .05, 1.45),
+        slider('position', '切片相对位置（%）', 5, 95, 1, 42),
+        choice('order', '积分次序', [['vertical', '先对 y，再对 x'], ['horizontal', '先对 x，再对 y']], 'vertical')
+      ],
+      update({k, position, order}) {
+        const vertical = order === 'vertical';
+        const ratio = position / 100;
+        const ySlice = ratio * k;
+        const lower = ratio - .035;
+        const upper = ratio + .035;
+        const region = polygon([[chart.x(0), chart.y(0)], [chart.x(1), chart.y(0)], [chart.x(1), chart.y(k)]], '#dbe7ff', '#9eb5eb');
+        const stripPoints = vertical
+          ? [[lower, 0], [upper, 0], [upper, k * upper], [lower, k * lower]]
+          : [[lower, k * lower], [1, k * lower], [1, k * upper], [upper, k * upper]];
+        const strip = polygon(stripPoints.map(([x, y]) => [chart.x(x), chart.y(y)]), '#b4cdfc');
+        const endpoints = vertical ? [[ratio, 0], [ratio, ySlice]] : [[ratio, ySlice], [1, ySlice]];
+        const slice = chart.line(...endpoints[0], ...endpoints[1], palette.blue, {width: 3.2})
+          + endpoints.map(([x, y]) => chart.dot(x, y, palette.blue, {radius: 4.8})).join('');
+        const boundary = chart.line(0, 0, 1, k, palette.teal, {width: 2.4})
+          + chart.line(1, 0, 1, k, palette.teal, {width: 2.4});
+        const interval = vertical ? '0 ≤ y ≤ ' + format(ySlice, 5) : format(ratio) + ' ≤ x ≤ 1';
+        const explanation = vertical
+          ? '先固定 x∈[0, 1]，在竖切片上让 y 从 0 变化到 kx，再把所有竖切片累加。'
+          : '先固定 y∈[0, k]，在横切片上让 x 从斜边的 y/k 变化到右边界 1，再把所有横切片累加。';
+        return {
+          plots: [chart.draw(strip + boundary + slice, chart.text(.97, k + .09, 'y = kx', palette.teal, {align: 'end'}), region)],
+          values: [
+            [vertical ? '当前固定的 x' : '当前固定的 y', format(vertical ? ratio : ySlice, 5)],
+            ['当前切片上下限', interval],
+            ['累次积分', integralFormula(vertical)],
+            ['积分值 k/3 + k²/6', '≈ ' + format(k / 3 + k ** 2 / 6, 6)]
+          ],
+          note: explanation + ' 被积函数 x + y 在有界闭三角形上连续，两种切法覆盖同一区域，积分相等。用竖切法，内积分为 kx² + k²x²/2，再对 x 在 [0, 1] 上积分即得 k/3 + k²/6。'
+        };
+      }
+    });
+  }
+
+  window.MATH_DEMOS = [
+    {id: 'sequence', title: '数列从两侧逼近', description: '用交错数列观察项与极限的距离怎样缩小。', render: sequence},
+    {id: 'one-sided', title: '左右极限', description: '沿两条分支走向同一个输入，比较接近的高度。', render: oneSided},
+    {id: 'epsilon', title: 'ε–δ 与连续性', description: '调整输出带和输入带，判断整段曲线是否满足容差。', render: epsilon},
+    {id: 'secant', title: '从割线到切线', description: '改变动点位置，比较差商与导数。', render: secant},
+    {id: 'derivative', title: '导数与单调性', description: '在同一坐标系中查看函数与导函数。', render: derivative},
+    {id: 'riemann', title: '黎曼和与定积分', description: '比较左端点、中点和右端点的矩形逼近。', render: riemann},
+    {id: 'gradient', title: '曲面、等高线与梯度', description: '改变曲面形状，观察梯度如何指出升得最快的方向。', render: gradient},
+    {id: 'double-integral', title: '二重积分换序', description: '用两种方向切分同一个可变三角形。', render: doubleIntegral}
+  ];
+  window.renderMathHero = (root) => secant(root, true);
+})();

@@ -1,0 +1,168 @@
+(() => {
+  "use strict";
+
+  function numberLabel(number) {
+    return String(number).padStart(2, "0");
+  }
+
+  function pageUrl(number, page = 1) {
+    return `#handout/${numberLabel(number)}/${page}`;
+  }
+
+  function originalUrl(handout) {
+    return `handouts/originals/${encodeURIComponent(handout.filename)}`;
+  }
+
+  function create({ route, icon, html, heading, tileIcon }) {
+    let zoom = 100;
+    let openHandout;
+    let keyboardPaging = false;
+
+    function pageLink(handout, page, label, css = "") {
+      return `<a class="${css}" href="${pageUrl(handout.number, page)}">${html(label)}</a>`;
+    }
+
+    function lessonSources(lesson) {
+      const handout = lesson.handout;
+      const linkForSource = source => pageLink(handout, source.page, `第 ${source.page} 页 · ${source.label}`, "source-chip");
+      const first = handout.sources[0];
+      const example = handout.sources.find(source => source !== first && /例|演算|练习/.test(source.label)) || handout.sources[1];
+      const shown = [first, example].filter(Boolean);
+      const remaining = handout.sources.filter(source => !shown.includes(source));
+      return `<aside class="lesson-handout" aria-label="对应课件">
+        <div class="lesson-handout-head">${tileIcon("file")}<div><span>课件 ${numberLabel(handout.number)}</span><strong>${html(handout.filename)}</strong></div>
+        ${pageLink(handout, 1, "查看原件", "button secondary compact")}</div>
+        ${shown.length ? `<div class="source-links">${shown.map(linkForSource).join("")}</div>` : ""}
+        ${remaining.length ? `<details class="source-more"><summary>更多参考页</summary><div class="source-links">${remaining.map(linkForSource).join("")}</div></details>` : ""}</aside>`;
+    }
+
+    function list({ handouts, chapters, completed }) {
+      const pageCount = handouts.reduce((sum, handout) => sum + handout.pages, 0);
+      const groups = chapters.map(chapter => {
+        const files = handouts.filter(handout => handout.unit === chapter.id);
+        return `<section class="material-group"><h2>${html(chapter.title)}</h2><div class="material-grid">
+          ${files.map(handout => {
+            const keywords = [handout.number, handout.filename, handout.title, handout.sourceSummary, ...handout.keyTopics].join(" ");
+            return `<article class="panel material-card" data-keywords="${html(keywords)}">
+              <div class="material-card-head">${tileIcon("file")}<div><div class="material-meta">课件 ${numberLabel(handout.number)} · PDF · ${handout.pages} 页${completed[handout.lessonId] ? " · 已复习" : ""}</div>
+              <h3>${html(handout.title)}</h3></div></div>
+              <p class="material-filename">${html(handout.filename)}</p>
+              ${handout.sourceSummary ? `<p class="material-desc">${html(handout.sourceSummary)}</p>` : ""}
+              ${handout.keyTopics.length ? `<div class="material-tags">${handout.keyTopics.map(topic => `<span>${html(topic)}</span>`).join("")}</div>` : ""}
+              <div class="actions material-actions">${pageLink(handout, 1, "查看原件", "button primary compact")}
+              ${handout.lessonId ? `<a class="button secondary compact" href="${route("lesson", handout.lessonId)}">对应复习</a>` : ""}</div>
+            </article>`;
+          }).join("")}</div></section>`;
+      }).join("");
+      return { crumbs: [["课件原件"]], html: `<div class="material-index">
+        ${heading("课件原件", "按授课顺序浏览，可在网站内逐页查看，也可打开或下载 PDF 文件。")}
+        <div class="material-filter"><label class="field">搜索课件或知识点<input type="search" id="material-search" placeholder="例如：等价无穷小" autocomplete="off"></label>
+        <span id="material-count" class="material-meta" aria-live="polite">${handouts.length} 份课件 · ${pageCount} 页</span></div>
+        ${groups}<p class="empty" id="material-empty" hidden>没有找到匹配的课件，试试主题或文件名。</p></div>`,
+        mount: () => {
+          const input = document.querySelector("#material-search");
+          const groups = document.querySelectorAll(".material-group");
+          const count = document.querySelector("#material-count");
+          input.addEventListener("input", () => {
+            const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            let visible = 0;
+            for (const group of groups) {
+              let matched = 0;
+              for (const card of group.querySelectorAll(".material-card")) {
+                const searchable = card.dataset.keywords.toLowerCase();
+                card.hidden = !terms.every(term => searchable.includes(term));
+                if (!card.hidden) matched++;
+              }
+              visible += matched;
+              group.hidden = !matched;
+            }
+            count.textContent = terms.length ? `${visible} / ${handouts.length} 份课件` : `${handouts.length} 份课件 · ${pageCount} 页`;
+            document.querySelector("#material-empty").hidden = Boolean(visible);
+          });
+        },
+      };
+    }
+
+    function preview(handout, pageValue) {
+      const page = Math.max(1, Math.min(handout.pages, Number.isInteger(pageValue) ? pageValue : 1));
+      if (openHandout !== handout.number) zoom = 100;
+      openHandout = handout.number;
+      const [width, height] = handout.dimensions[page - 1];
+      const previous = page > 1 ? pageLink(handout, page - 1, "上一页", "button secondary compact")
+        : '<button type="button" class="button secondary compact" disabled>上一页</button>';
+      const next = page < handout.pages ? pageLink(handout, page + 1, "下一页", "button primary compact")
+        : '<button type="button" class="button primary compact" disabled>下一页</button>';
+      const original = originalUrl(handout);
+      const source = handout.sources.find(item => item.page === page);
+      return { crumbs: [["课件原件", "handouts"], [`课件 ${numberLabel(handout.number)}`]], html: `
+        <div class="material-view">
+          ${heading(handout.title, handout.filename, `课件 ${numberLabel(handout.number)} · ${handout.pages} 页`)}
+          <div class="actions material-original-actions">
+            <a class="button secondary compact" href="${original}" target="_blank" rel="noopener">${icon("file")}打开 PDF 原件</a>
+            <a class="button secondary compact" href="${original}" download="${html(handout.filename)}">${icon("download")}下载原件</a>
+            ${handout.lessonId ? `<a class="button tertiary compact" href="${route("lesson", handout.lessonId)}">${icon("book")}返回对应复习</a>` : ""}
+          </div>
+          <div class="material-view-layout">
+            <section class="material-preview" aria-label="课件逐页预览">
+              <div class="material-toolbar">
+                <form id="material-page-form" class="material-page-form" aria-label="跳转到指定页">
+                  ${previous}<label for="material-page-input" class="sr-only">PDF 页码</label>
+                  <input type="number" id="material-page-input" min="1" max="${handout.pages}" step="1" value="${page}" inputmode="numeric" required>
+                  <span class="material-page-total">/ ${handout.pages}</span>
+                  <button class="button secondary compact" type="submit">跳转</button>${next}
+                </form>
+                <label class="material-zoom-label" for="material-zoom">缩放<select id="material-zoom" aria-label="预览缩放">
+                  ${[100, 125, 160, 200].map(value => `<option value="${value}"${value === zoom ? " selected" : ""}>${value === 100 ? "适应页面" : value + "%"}</option>`).join("")}
+                </select></label>
+              </div>
+              <div class="material-canvas" tabindex="0" aria-label="课件页图像，可用左右方向键翻页">
+                <img id="material-preview-image" width="${width}" height="${height}" style="--page-zoom:${zoom}%" src="handouts/previews/${handout.number}/${page}.webp" alt="${html(handout.title)} · PDF 第 ${page} 页${source ? " · " + html(source.label) : ""}">
+              </div>
+              <p class="material-caption">PDF 第 ${page} 页 / 共 ${handout.pages} 页${source ? " · " + html(source.label) : ""}</p>
+              <p id="material-image-error" class="notice warning" hidden>这一页的预览未能载入，可打开上方的 PDF 原件。</p>
+            </section>
+            <aside class="panel material-key-pages" aria-label="复习时参考的页面">
+              <h2>复习参考页</h2><p>页码从 PDF 文件第一页开始计算。</p>
+              ${handout.sources.length ? `<ul>${handout.sources.map(item => `<li><a class="key-page${item.page === page ? " is-selected" : ""}" href="${pageUrl(handout.number, item.page)}"${item.page === page ? ' aria-current="page"' : ""}><span>第 ${item.page} 页</span><strong>${html(item.label)}</strong></a></li>`).join("")}</ul>` : ""}
+            </aside>
+          </div>
+        </div>`,
+        mount: () => {
+          const form = document.querySelector("#material-page-form");
+          const canvas = document.querySelector(".material-canvas");
+          const image = document.querySelector("#material-preview-image");
+          if (keyboardPaging) {
+            keyboardPaging = false;
+            requestAnimationFrame(() => canvas.focus({ preventScroll: true }));
+          }
+          form.addEventListener("submit", event => {
+            event.preventDefault();
+            const next = document.querySelector("#material-page-input").valueAsNumber;
+            if (Number.isInteger(next)) location.hash = pageUrl(handout.number, next);
+          });
+          document.querySelector("#material-zoom").addEventListener("change", event => {
+            zoom = Number(event.target.value);
+            image.style.setProperty("--page-zoom", `${zoom}%`);
+            canvas.scrollLeft = 0;
+          });
+          canvas.addEventListener("keydown", event => {
+            if (zoom > 100) return;
+            const adjustment = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+            if (adjustment && page + adjustment >= 1 && page + adjustment <= handout.pages) {
+              event.preventDefault();
+              keyboardPaging = true;
+              location.hash = pageUrl(handout.number, page + adjustment);
+            }
+          });
+          const onError = () => { document.querySelector("#material-image-error").hidden = false; };
+          image.addEventListener("error", onError, { once: true });
+          if (image.complete && !image.naturalWidth) onError();
+        },
+      };
+    }
+
+    return { list, preview, lessonSources };
+  }
+
+  window.HandoutComponents = { create };
+})();
