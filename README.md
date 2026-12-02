@@ -2,33 +2,23 @@
 
 一个面向大学低年级的自学网站，把计算导论与程序设计、工科数学分析和线性代数放进同一张课程表。三门课各自保存进度，首页会把你带回最近读到的小节。
 
-[已部署的学习站](https://zhixing-university-study.luofangjun78.chatgpt.site/) · [本地运行](#本地运行) · [课程内容](#课程内容) · [仓库目录](#仓库目录)
+**[开始在线学习](https://luofangjun78-svg.github.io/zhixing-university-study/)** · [课程内容](#课程内容) · [学习进度](#学习进度) · [仓库目录](#仓库目录)
 
-在线学习站使用 ChatGPT 登录并校验访问权限。任何读者都可以克隆本仓库后本地运行。
-
-## 本地运行
-
-使用 Node.js 20 或更高版本。克隆后，在仓库目录运行以下命令。
-
-```sh
-npm start
-```
-
-打开 [http://127.0.0.1:8080](http://127.0.0.1:8080/)，从「我的课程」进入任意一门课。课程资源已经随仓库提供，本地运行无需安装 npm 依赖。也可以用 `npm start -- 8081` 换一个端口。
+网站通过 GitHub Pages 发布，电脑和手机浏览器都可以直接打开，无需登录或安装软件。
 
 ## 课程内容
 
-| 课程 | 内容与功能 | 本地入口 |
+| 课程 | 内容与功能 | 在线入口 |
 | --- | --- | --- |
-| 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](http://127.0.0.1:8080/programming/#home) |
-| 工科数学分析 | 16 个主线课件课时，另有原有专题课程。包含割线演示、逐页课件、讲稿播放器和练习 | [进入数学分析](http://127.0.0.1:8080/analysis/#home) |
-| 线性代数 | 按教材组织为 9 章、40 节，包含 51 个主线课时及选学课时。可以读教材原页、做向量实验和参加模拟考试 | [进入线性代数](http://127.0.0.1:8080/linear-algebra/#/) |
+| 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](https://luofangjun78-svg.github.io/zhixing-university-study/programming/#home) |
+| 工科数学分析 | 16 个主线课件课时，另有原有专题课程。包含割线演示、逐页课件、讲稿播放器和练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
+| 线性代数 | 按教材组织为 9 章、40 节，包含 51 个主线课时及选学课时。可以读教材原页、做向量实验和参加模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#/) |
 
 ## 学习进度
 
 第一次访问时，在首页选一门课开始。再次打开首页时，「继续学习」会显示上次学习的课程、课时和小节。每门课的完成情况和练习记录保存在当前浏览器。
 
-换浏览器或从旧站迁入时，用「学习记录与迁移」导出、导入 JSON。旧站的备份请在原来学习的浏览器里下载。较早的旧站版本只记录了课时或完成情况，导入后可恢复已有的记录。
+换浏览器或从旧站迁入时，用「学习记录与迁移」导出、导入 JSON。请用原来学习的浏览器打开旧站导出，再到新版导入。较早的旧站版本只记录了课时或完成情况，导入后可恢复已有的记录。 [原学习站](https://zhixing-university-study.luofangjun78.chatgpt.site/)
 
 ## 仓库目录
 
@@ -39,6 +29,7 @@ site/
 ├── programming/    程序设计页面、运行器和课件
 ├── analysis/       数学分析页面、演示和课件
 └── linear-algebra/  线性代数课节、练习、实验和教材原页
+.github/workflows/  GitHub Pages 发布配置
 courses.json        课程入口与进度格式的注册表
 scripts/            本地服务、原项目同步和旧站进度导出
 build.mjs           复制可部署网站的入口
@@ -48,6 +39,8 @@ build.mjs           复制可部署网站的入口
 
 ## 更新与构建
 
+- 推送到 `main` 后，GitHub Actions 自动发布 `site/` 到 GitHub Pages。
+- 本地开发使用 Node.js 20 或更高版本。运行 `npm start` 后打开 [本地预览](http://127.0.0.1:8080/)，无需安装 npm 依赖。
 - `npm run build` 将 `site/` 复制到部署目录 `dist/`。单独克隆本仓库即可构建。
 - 如果维护着三个原课程项目，可以在它们与本仓库同级时运行 `npm run sync:courses`，按 [courses.json](courses.json) 同步课程和目录。此命令会替换相应课程目录的现有快照。
 - 新增课程时，在 [courses.json](courses.json) 注册课程，并补充 `site/assets/` 的续学适配器及 `scripts/metadata/` 的课程目录读取模块。
