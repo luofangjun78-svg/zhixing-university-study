@@ -354,7 +354,8 @@
       title: '工科数学分析',
       description: '从函数与极限出发，学习微积分的概念、计算和工程应用。进阶专题可按课程进度选学。',
       chapters,
-      questions: sources.flatMap(source => source.questions),
+      questions: window.MATH_CHAPTER_PRACTICE,
+      legacyQuestions: sources.flatMap(source => source.questions),
       handoutRoute: window.HANDOUT_COURSE,
     }],
   };

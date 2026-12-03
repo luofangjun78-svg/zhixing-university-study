@@ -181,6 +181,8 @@
   }
 
   function checksFor(lesson) {
+    const revised = window.CLAB_CHAPTER_PRACTICE[lesson.id];
+    if (revised) return revised;
     const notes = lessonNotes[lesson.id];
     const checks = [lesson.quiz, ...(lesson.drills ?? [])].filter(Boolean).map((check, index) => ({
       ...check, ...notes?.enhancements?.[index],
@@ -226,6 +228,18 @@
       '</p><ol>' + example.steps.map((step) => '<li>' + step + '</li>').join("") + '</ol></div>';
   }
 
+  function practiceMarkup(lesson, renderCheck, esc) {
+    const questions = checksFor(lesson);
+    const profile = window.UNIVERSITY_PRACTICE_PROFILE;
+    const summary = profile?.summarize(questions);
+    const description = summary?.label
+      ? '<p class="subtle">' + esc(summary.label) + '</p><p class="micro">' + esc(profile.explanation) + '</p>'
+      : "";
+    return description + questions.map((question, index) =>
+      '<div class="reader-check lesson-check">' + renderCheck(question, index) + '</div>'
+    ).join("");
+  }
+
   function renderLesson(lesson, { esc, renderWorked, renderExample, renderTopics, renderCheck, renderFinish }) {
     const notes = lessonNotes[lesson.id];
     const lessonSections = notes?.sections ?? lesson.sections;
@@ -239,9 +253,7 @@
         voiceMarkup(lesson, esc) + earlierSections),
       sectionMarkup("example", caseMarkup(notes?.example, esc) + renderWorked(lesson) +
         renderExample(lesson.example, lesson.id)),
-      sectionMarkup("practice", checksFor(lesson).map((question, index) =>
-        '<div class="reader-check lesson-check">' + renderCheck(question, index) + '</div>'
-      ).join("")),
+      sectionMarkup("practice", practiceMarkup(lesson, renderCheck, esc)),
       sectionMarkup("finish", renderFinish(lesson) +
         (resources ? '<details class="reader-resources"><summary>查看相关知识点与课件</summary>' + resources + '</details>' : "")),
     ].join("");

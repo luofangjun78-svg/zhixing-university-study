@@ -577,10 +577,13 @@
     ).join("")}</div>`;
   }
 
-  const checkKey = (lesson, index) => index ? lesson.id + ":" + index : lesson.id;
+  function checkKey(lesson, question, index) {
+    if (Number.isFinite(question.difficultyCoefficient)) return lesson.id + ":chapter-v2:" + index;
+    return index ? lesson.id + ":" + index : lesson.id;
+  }
 
   function lessonCheckMarkup(lesson, q, index) {
-    const key = checkKey(lesson, index);
+    const key = checkKey(lesson, q, index);
     const answer = state.quiz[key];
     const known = Number.isInteger(answer) && answer >= 0 && answer < q.options.length;
     const good = answer === q.correct;
@@ -588,6 +591,7 @@
     return `<form class="reader-practice-form" data-form="lesson-check" data-id="${esc(key)}">
       <fieldset class="reader-question" ${known ? "disabled" : ""}>
         <legend class="prompt"><span class="check-number">${index + 1}.</span> ${q.prompt}</legend>
+        ${q.snippet ? `<pre class="code-light"><code>${esc(q.snippet)}</code></pre>` : ""}
         <div class="choice-list">${q.options.map((option, i) => {
           const result = !known ? "" : i === q.correct ? "correct" : i === answer ? "wrong" : "";
           return `<label class="choice lesson-option" ${result ? 'data-result="' + result + '"' : ""}>
@@ -602,6 +606,7 @@
         ${!good && q.mistakes?.[answer] ? `<p><strong>容易出错的一步</strong> ${q.mistakes[answer]}</p>` : ""}
         ${q.steps?.length ? `<ol>${q.steps.map((step) => `<li>${step}</li>`).join("")}</ol>` : ""}
         <p>${q.explanation}</p>
+        ${q.coverage?.length ? `<p class="micro">涉及${q.coverage.map(esc).join("、")}</p>` : ""}
       </div>
       ${button("重新作答", "lesson-retry", key, "small")}` : '<button type="submit" class="button primary">提交答案</button>'}
     </form>`;
@@ -1289,11 +1294,11 @@
   }
 
   function lessonCheckFromKey(key) {
-    const [lessonId, item = "0"] = key.split(":");
+    const [lessonId, group = "0", revisedIndex] = key.split(":");
     const lesson = lessonsById.get(lessonId);
-    const index = Number(item);
+    const index = Number(group === "chapter-v2" ? revisedIndex : group);
     const question = lesson && reader.checksFor(lesson)[index];
-    return { lesson, index, question };
+    return { lesson, index, question: question && checkKey(lesson, question, index) === key ? question : null };
   }
 
   function markLessonDone(trigger, id) {

@@ -27,7 +27,7 @@
   const { defaultId, courses } = window.COURSE_CATALOG;
   const requestedCourse = new URLSearchParams(location.search).get("course");
   const course = courses.find(item => item.id === requestedCourse) || courses.find(item => item.id === defaultId);
-  const { chapters: baseChapters, questions } = course;
+  const { chapters: baseChapters, questions, legacyQuestions } = course;
   const reviewChapters = course.handoutRoute?.chapters || [];
   const handouts = course.handoutRoute?.handouts || [];
   const chapters = [...reviewChapters, ...baseChapters];
@@ -39,7 +39,7 @@
   const primaryChapters = reviewLessons.length ? reviewChapters : baseChapters;
   const chapterById = new Map(chapters.map(chapter => [chapter.id, chapter]));
   const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
-  const questionById = new Map(questions.map(question => [question.id, question]));
+  const questionById = new Map([...legacyQuestions, ...questions].map(question => [question.id, question]));
   const demoById = new Map(demos.map(demo => [demo.id, demo]));
   const main = document.querySelector("#main-content");
   const searchDialog = document.querySelector("#search-dialog");
@@ -47,6 +47,7 @@
   const submitDialog = document.querySelector("#submit-dialog");
   const progress = window.CourseProgress;
   const studyTools = window.CourseStudyTools;
+  const practiceProfile = window.UNIVERSITY_PRACTICE_PROFILE;
   const components = window.CourseComponents.create({ route, icon, html: escapeHtml, link, button });
   const handoutUI = window.HandoutComponents.create({ route, icon, html: escapeHtml, heading, tileIcon });
   const legacyKey = course.id === "engineering-math" ? "engineering-math-studio-v1" : undefined;
@@ -261,8 +262,9 @@
 
   function chapterPage(chapter) {
     const next = chapter.lessons.find(lesson => !state.complete[lesson.id]) || chapter.lessons[0];
-    const secondary = chapter.handoutRoute ? link("课件原件", "handouts", "", "secondary", "file") : link("本章练习", "practice", chapter.id, "secondary", "pencil");
-    const actions = (next ? link(chapter.handoutRoute ? "开始复习" : "进入课程", "lesson", next.id, "primary", "play") : "") + secondary;
+    const actions = (next ? link(chapter.handoutRoute ? "开始复习" : "进入课程", "lesson", next.id, "primary", "play") : "")
+      + link("本章练习", "practice", chapter.id, "secondary", "pencil")
+      + (chapter.handoutRoute ? link("课件原件", "handouts", "", "secondary", "file") : "");
     const chapterType = chapter.handoutRoute ? `第 ${reviewChapters.indexOf(chapter) + 1} 阶段`
       : chapter.advanced || chapter.id === "advanced" ? "进阶选学" : `第 ${coreChapters.indexOf(chapter) + 1} 章`;
     return { crumbs: [[routeTitles[chapter.handoutRoute ? "catalog" : "supplement"], chapter.handoutRoute ? "catalog" : "supplement"], [chapter.title]], html: `
@@ -299,7 +301,10 @@
     const next = sequence[sequence.indexOf(lesson) + 1];
     const demo = demoById.get(lesson.demo);
     const related = questions.filter(question => question.lesson === lesson.id);
-    const quickQuestion = lesson.quickExercise || related.find(question => question.type === "choice");
+    const revised = related.find(question => question.type === "choice") || related[0];
+    const quickQuestion = revised || lesson.quickExercise
+      || legacyQuestions.find(question => question.lesson === lesson.id && question.type === "choice");
+    const quickKey = revised?.id || lesson.id;
     const lessonTip = lesson.exercise.mistake || lesson.pitfalls;
     const completed = Boolean(state.complete[lesson.id]);
     const explanation = `<div id="lesson-audio"></div>
@@ -311,7 +316,7 @@
         <h3>适用条件</h3>${paragraphs(lesson.conditions)}
       </div>`;
     const additionalExercise = lesson.handout && lesson.exercise.prompt !== quickQuestion?.prompt
-      ? disclosure("再练一道", paragraphs(lesson.exercise.prompt) + disclosure("查看提示", paragraphs(lesson.exercise.hint)) + disclosure("查看分步解析", steps(lesson.exercise.steps)))
+      ? disclosure("课件配套例解", paragraphs(lesson.exercise.prompt) + disclosure("查看提示", paragraphs(lesson.exercise.hint)) + disclosure("查看分步解析", steps(lesson.exercise.steps)))
       : "";
     const blocks = [
       ["question", `<p class="opening-question">${escapeHtml(lesson.opening || lesson.title)}</p>${paragraphs(lesson.intro)}`],
@@ -319,8 +324,7 @@
       ["example", paragraphs(lesson.example.prompt) + disclosure("分步推导", steps(lesson.example.steps), true) + disclosure("易错点", steps(lesson.pitfalls, false))],
       ["practice", '<div id="lesson-quick-exercise"></div>' + additionalExercise],
     ];
-    const relatedChapter = lesson.handout ? lesson.legacyIds?.map(id => lessonById.get(id)).find(Boolean)?.chapter : chapter;
-    const relatedAction = link("章节练习", "practice", relatedChapter?.id, "tertiary", "pencil");
+    const relatedAction = link("章节练习", "practice", chapter.id, "tertiary", "pencil");
     const directory = lesson.handout ? "catalog" : "supplement";
     const sourceAction = lesson.handout ? handoutUI.lessonSources(lesson) : "";
     return { crumbs: [[routeTitles[directory], directory], [chapter.title, "chapter", chapter.id], [lesson.title]],
@@ -329,11 +333,11 @@
         studyTools.mountAudio(document.querySelector("#lesson-audio"), lesson.transcript);
         if (demo) demo.render(document.querySelector("#lesson-demo"));
         studyTools.mountExercise(document.querySelector("#lesson-quick-exercise"), {
-          exercise: { ...lesson.exercise, mistake: lessonTip },
+          exercise: revised?.type === "written" ? revised : { ...lesson.exercise, mistake: lessonTip },
           question: quickQuestion,
-          record: state.quickAnswers[lesson.id],
+          record: state.quickAnswers[quickKey],
           onSave: record => {
-            state.quickAnswers[lesson.id] = record;
+            state.quickAnswers[quickKey] = record;
             save();
           },
           typeset,
@@ -356,21 +360,16 @@
       ${related.length ? `<div class="reader-end">${related.map(lesson => link(`课程 · ${lesson.title}`, "lesson", lesson.id, "secondary", "book")).join("")}</div>` : ""}</section>`,
       mount: () => demo.render(document.querySelector("#lab-host")) };
   }
-const examModes = [
-    { id: "midterm", title: "期中模拟", minutes: 45, chapters: ["limits", "continuity", "derivatives"], detail: "函数与极限、连续性、一元函数微分学。" },
-    { id: "final", title: "期末综合模拟", minutes: 90, chapters: ["limits", "continuity", "derivatives", "integrals", "multivariable"], detail: "覆盖五个核心章节，包含一元和多元积分。" },
+  const examModes = [
+    { id: "midterm", title: "期中模拟", minutes: 45, chapters: ["limits", "continuity", "derivatives"], selection: [[0, 2], [1, 4], [2, 3, 5]], detail: "函数与极限、连续性、一元函数微分学。" },
+    { id: "final", title: "期末综合模拟", minutes: 90, chapters: ["limits", "continuity", "derivatives", "integrals", "multivariable"], selection: [[1, 5], [0, 2], [1, 5], [2, 3, 5], [0, 3, 4]], detail: "覆盖五个核心章节，包含一元和多元积分。" },
     { id: "extended", title: "进阶选学模拟", minutes: 35, chapters: ["advanced"], detail: "复习曲线积分与曲面积分、级数和常微分方程。" },
   ];
 
   function getExamQuestions(mode) {
-    if (mode.id === "extended") return questions.filter(question => question.chapter === "advanced");
-    const counts = mode.id === "midterm" ? [2, 2, 3] : [2, 2, 2, 3, 3];
     return mode.chapters.flatMap((chapterId, index) => {
       const pool = questions.filter(question => question.chapter === chapterId);
-      const choice = pool.find(question => question.type === "choice" && question.category === (mode.id === "midterm" ? "基础题" : "概念辨析题")) || pool.find(question => question.type === "choice");
-      const written = pool.find(question => question.type === "written" && question.category === (mode.id === "final" ? "综合应用题" : "计算题")) || pool.find(question => question.type === "written");
-      const rest = pool.filter(question => question !== choice && question !== written);
-      return [choice, written, ...rest].filter(Boolean).slice(0, counts[index]);
+      return mode.selection ? mode.selection[index].map(position => pool[position]).filter(Boolean) : pool;
     });
   }
 
@@ -395,10 +394,11 @@ const examModes = [
     return { crumbs: [[routeTitles.practice]], html: `
       ${heading("章节练习", "按章节或题型挑选题目，提交后查看答案、步骤和关联知识点。")}
       ${draftNotice()}
-      <div class="filter-bar"><label class="field">章节<select id="chapter-filter"><option value="">全部章节</option>${baseChapters.map(chapter => `<option value="${chapter.id}"${selectedChapter === chapter ? " selected" : ""}>${escapeHtml(chapter.title)}</option>`).join("")}</select></label>
+      <div class="filter-bar"><label class="field">章节<select id="chapter-filter"><option value="">全部章节</option>${chapters.map(chapter => `<option value="${chapter.id}"${selectedChapter === chapter ? " selected" : ""}>${escapeHtml(chapter.title)}</option>`).join("")}</select></label>
       <label class="field">题型<select id="category-filter"><option value="">全部题型</option>${categories.map(category => `<option>${category}</option>`).join("")}</select></label>
       ${button("练习当前题组", "start-filter", "", "primary", "pencil")}</div>
-      ${sectionHeading("原创题库", "", '<span id="question-count" class="meta-label" aria-live="polite"></span>')}
+      ${sectionHeading("原创题库", practiceProfile.explanation, '<span id="question-count" class="meta-label" aria-live="polite"></span>')}
+      <p id="chapter-practice-profile" class="muted" aria-live="polite"></p>
       <div class="stack" id="practice-list"></div>`, mount: updatePractice };
   }
 
@@ -411,6 +411,9 @@ const examModes = [
   function updatePractice() {
     const list = document.querySelector("#practice-list");
     const pool = filteredQuestions();
+    const chapter = document.querySelector("#chapter-filter").value;
+    const profile = practiceProfile.summarize(questions.filter(question => !chapter || question.chapter === chapter));
+    document.querySelector("#chapter-practice-profile").textContent = profile?.label || "";
     list.innerHTML = pool.length ? pool.map(question => questionRow(question, link("做题", "question", question.id, "tertiary compact"))).join("") : empty("没有匹配的题目", "可切换章节或题型后继续筛选。");
     document.querySelector("#question-count").textContent = `${pool.length} 道题`;
     document.querySelector('[data-action="start-filter"]').disabled = !pool.length;

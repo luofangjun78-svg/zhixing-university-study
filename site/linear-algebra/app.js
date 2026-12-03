@@ -52,19 +52,35 @@ const lessonReassignments = {
   'v-change': 'space-coordinate-change',
   'a-linear': 'space-transform',
 };
-const questions = [...baseQuestions, ...textbookQuestions].map(question => {
+const currentChapters = [...chapters, elective];
+const revisedChapterQuestions = window.LINEAR_ALGEBRA_CHAPTER_PRACTICE;
+const practiceProfile = window.UNIVERSITY_PRACTICE_PROFILE;
+const originalQuestions = [...baseQuestions, ...textbookQuestions].map(question => {
   const lesson = lessonReassignments[question.id] || question.lesson;
   return { ...question, lesson, chapter: lessonMap.get(lesson)?.chapter.id || question.chapter };
 });
+const questions = [...originalQuestions, ...currentChapters.flatMap(chapter =>
+  revisedChapterQuestions[chapter.id].map(question => ({ ...question, chapter: chapter.id }))
+)];
 const questionMap = new Map(questions.map(question => [question.id, question]));
 const labMap = new Map(labs.map(lab => [lab.id, lab]));
 const readingMap = new Map(readingSections.map(section => [section.id, section]));
 const bookExampleMap = new Map(bookExamples.map(example => [example.id, example]));
-const practiceSets = [...chapters, elective].map(chapter => ({
-  id: 'chapter-' + chapter.id,
+const practiceSets = currentChapters.map(chapter => ({
+  id: 'chapter-v2-' + chapter.id,
+  route: 'chapter-' + chapter.id,
   title: chapter.title + ' · 章节练习',
   chapter: chapter.id,
-  questionIds: questions.filter(question => question.chapter === chapter.id).map(question => question.id),
+  profile: practiceProfile.summarize(revisedChapterQuestions[chapter.id]),
+  questionIds: revisedChapterQuestions[chapter.id].map(question => question.id),
+}));
+// Old textbook sets keep their own saved drafts, scores and exact question order.
+const textbookChapterSets = currentChapters.map(chapter => ({
+  id: 'chapter-' + chapter.id,
+  route: 'archive-chapter-' + chapter.id,
+  title: chapter.title + ' · 原章节练习',
+  chapter: chapter.id,
+  questionIds: originalQuestions.filter(question => question.chapter === chapter.id).map(question => question.id),
 }));
 const exams = [
   {
@@ -83,7 +99,14 @@ const legacyChapterSets = baseChapters.map(chapter => ({
   id: 'previous-chapter-' + chapter.id, title: chapter.title + ' · 原有章节练习',
   questionIds: baseQuestions.filter(question => question.chapter === chapter.id).map(question => question.id),
 }));
-const sets = new Map([...practiceSets, ...exams, ...legacyChapterSets, ...legacyExams].map(set => [set.id, set]));
+const sets = new Map([...practiceSets, ...textbookChapterSets, ...exams, ...legacyChapterSets, ...legacyExams].map(set => [set.id, set]));
+const practiceRoutes = new Map([...practiceSets, ...textbookChapterSets].map(set => [set.route, set]));
+function practiceAt(routeId) {
+  return practiceRoutes.get(routeId) || sets.get(routeId);
+}
+function practiceHref(set) {
+  return href('practice', set.route || set.id);
+}
 if (!state.textbookVersion) {
   for (const set of legacyChapterSets) {
     const former = set.id.replace('previous-', '');
@@ -405,11 +428,12 @@ function legacyBookDestination(view, id) {
 function catalogPractice() {
   const card = set => {
     const active = state.sessions[set.id];
-    return '<article class="link-card"><h3>' + e(set.title) + '</h3><p>' + set.questionIds.length + ' 题' + (set.minutes ? ' · ' + set.minutes + ' 分钟' : ' · 可查看分步提示') +
-      '</p>' + (set.description ? '<p>' + e(set.description) + '</p>' : '') + buttonLink(active ? '继续作答' : set.minutes ? '查看试卷' : '进入练习', href('practice', set.id)) + '</article>';
+    const summary = set.profile?.label || (set.questionIds.length + ' 题' + (set.minutes ? ' · ' + set.minutes + ' 分钟' : ' · 可查看分步提示'));
+    return '<article class="link-card"><h3>' + e(set.title) + '</h3><p>' + e(summary) +
+      '</p>' + (set.description ? '<p>' + e(set.description) + '</p>' : '') + buttonLink(active ? '继续作答' : set.minutes ? '查看试卷' : '进入练习', practiceHref(set)) + '</article>';
   };
-  const paused = [...legacyChapterSets, ...legacyExams].filter(set => state.sessions[set.id]);
-  main.innerHTML = pageHead('练习与考试', '按教材九章编写原创题。选择题与可判定的数学答案自动评分，证明题与开放写法可按评分要点自评。') +
+  const paused = [...textbookChapterSets, ...legacyChapterSets, ...legacyExams].filter(set => state.sessions[set.id]);
+  main.innerHTML = pageHead('练习与考试', '按教材九章编写原创题。选择题与可判定的数学答案自动评分，证明题与开放写法可按评分要点自评。' + practiceProfile.explanation) +
     (paused.length ? '<section class="catalog-section"><h2>继续已有作答</h2><div class="card-grid">' + paused.map(card).join('') + '</div></section>' : '') +
     '<section class="catalog-section"><h2>限时模拟</h2><div class="card-grid">' + exams.map(card).join('') + '</div></section>' +
     '<section class="catalog-section"><h2>教材章节练习</h2><div class="card-grid">' + practiceSets.slice(0, chapters.length).map(card).join('') + '</div></section>' +
@@ -477,10 +501,12 @@ function testPage(set) {
   const timer = session.deadline ? '<div class="timer" data-timer aria-label="剩余时间"></div>' : '';
   const chapter = byChapter.get(set.chapter);
   const original = chapter?.exerciseStart ? buttonLink('打开原书习题', href('chapter', chapter.id, 'pages', 'exercise')) : '';
+  const description = set.profile ? '原创练习 · ' + set.profile.label :
+    set.minutes ? '原创模拟 · 答案随输入保存' : '原创练习 · 交卷后保存成绩与错题';
   main.innerHTML = breadcrumb(['练习与考试', href('practice')], [set.title]) +
-    pageHead(set.title, set.minutes ? '原创模拟 · 答案随输入保存' : '原创练习 · 交卷后保存成绩与错题', '', original) +
+    pageHead(set.title, description, '', original) +
     (timer ? '<div class="mobile-remaining"><span class="meta">剩余时间</span>' + timer + '</div>' : '') +
-    '<div class="test-layout"><div class="stack"><section class="panel question-card"><div class="progress-meta"><span class="pill">' + e(types[question.type] || '练习题') + '</span><span>第 ' +
+    '<div class="test-layout"><div class="stack"><section class="panel question-card"><div class="progress-meta"><span class="pill">' + e(question.foundational ? '基础 · ' + types[question.type] : types[question.type] || '练习题') + '</span><span>第 ' +
     (session.index + 1) + ' / ' + set.questionIds.length + ' 题</span></div><h2>' + e(question.title) + '</h2>' +
     (set.minutes ? '' : questionSource(question)) + '<p class="question-prompt">' + mathCopy(question.prompt) + '</p>' +
     answerControl(question, raw) + '<div class="question-controls">' +
@@ -573,7 +599,8 @@ function quizReview(question, item, resultId = '') {
   const self = item?.status === 'review' && resultId ? '<div class="actions" aria-label="自评得分"><span class="meta">本题自评</span>' +
     [[0,'0%'],[.5,'50%'],[1,'100%']].map(([value,label]) => '<button class="btn ' + (item.self === value ? 'active' : '') + '" type="button" data-act="self" data-id="' +
       e(resultId) + '" data-question="' + e(question.id) + '" data-value="' + value + '" aria-pressed="' + (item.self === value) + '">' + label + '</button>').join('') + '</div>' : '';
-  return '<div class="review-title"><span class="meta">' + e(types[question.type] || '练习题') + (question.topic ? ' · ' + e(question.topic) : '') + '</span>' + badge +
+  const topic = question.topic || question.coverage?.join('、');
+  return '<div class="review-title"><span class="meta">' + e(types[question.type] || '练习题') + (topic ? ' · ' + e(topic) : '') + '</span>' + badge +
     '</div><h2>' + e(question.title) + '</h2>' + questionSource(question) + '<p>' + mathCopy(question.prompt) + '</p>' + (item ? '<p class="muted"><strong>你的答案</strong>　' +
       e(labelForAnswer(question, item.raw)) + '</p>' + (item.message ? '<p class="meta">' + e(item.message) + '</p>' : '') : '') +
     details('展开参考答案与逐步解析', questionExplanation(question) + self, 'review-details') + '<div class="actions">' + conceptLinks(question) + '</div>';
@@ -585,7 +612,7 @@ function resultPage(result, preserve = false) {
   const summary = score(result);
   main.innerHTML = breadcrumb(['练习与考试', href('practice')], ['交卷结果']) +
     pageHead(result.title, (result.expired ? '时间到，已自动交卷 · ' : '已交卷 · ') + dateLabel(result.when),
-      '', buttonLink('查看错题本', href('records', 'wrong')) + buttonLink('再练一次', href('practice', result.setId))) +
+      '', buttonLink('查看错题本', href('records', 'wrong')) + buttonLink('再练一次', practiceHref(sets.get(result.setId) || { id: result.setId }))) +
     '<div class="stats"><div class="stat"><strong>' + summary.grade + ' / 100</strong><span>' + (summary.pending ? '当前得分' : '成绩') +
     '</span></div><div class="stat"><strong>' + summary.correct + ' / ' + result.items.length + '</strong><span>满分题数</span></div><div class="stat"><strong>' + summary.pending +
     '</strong><span>待自评题数</span></div></div>' +
@@ -684,7 +711,7 @@ function render(scrollToTop = true) {
     case 'textbook': textbookPage(id); break;
     case 'labs': catalogLabs(); break;
     case 'lab': labPage(labMap.get(id), detail); break;
-    case 'practice': id ? testPage(sets.get(id)) : catalogPractice(); break;
+    case 'practice': id ? testPage(practiceAt(id)) : catalogPractice(); break;
     case 'records': recordsPage(id); break;
     case 'result': resultPage(state.results.find(result => result.id === id)); break;
     default: missing(); break;
@@ -792,8 +819,8 @@ document.addEventListener('input', event => {
   if (event.target.matches('#search-dialog input')) return searchResults(event.target.value);
   if (!event.target.matches('[data-answer]')) return;
   const [section, id] = route();
-  const session = state.sessions[id];
-  const set = sets.get(id);
+  const set = practiceAt(id);
+  const session = state.sessions[set?.id];
   if (section !== 'practice' || !session || !set) return;
   if (session.deadline !== null && session.deadline <= Date.now()) return finishTest(set, true);
   session.answers[set.questionIds[session.index]] = event.target.value;
@@ -811,9 +838,10 @@ document.addEventListener('keydown', event => {
 addEventListener('hashchange', () => render());
 function tick() {
   const [section, activeId] = route();
+  const activeSetId = section === 'practice' ? practiceAt(activeId)?.id : null;
   for (const [id, session] of Object.entries(state.sessions)) {
     if (!session.deadline) continue;
-    const active = section === 'practice' && activeId === id;
+    const active = activeSetId === id;
     if (session.deadline <= Date.now()) {
       const set = sets.get(id);
       if (set) finishTest(set, true, active);
