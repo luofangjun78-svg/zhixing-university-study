@@ -18,6 +18,10 @@
 .lesson-handout-head>div>span{color:var(--accent-deep);font-weight:750}
 .lesson-handout-head strong{margin-top:2px;color:#394461;overflow-wrap:anywhere;font-weight:650}
 .lesson-handout-head .tile-icon{width:34px;height:34px;background:#e8ebff}
+.lesson-source-preview{width:min(100%,46rem);margin:0}
+.lesson-source-preview a{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.lesson-source-preview img{display:block;width:100%;height:auto;background:#fff}
+.lesson-source-preview figcaption{margin-top:.45rem;color:var(--muted);font-size:.875rem;line-height:1.5}
 .source-links{display:flex;gap:6px;flex-wrap:wrap}
 .source-chip{
   display:inline-flex;align-items:center;min-height:29px;padding:3px 7px;border-radius:6px;

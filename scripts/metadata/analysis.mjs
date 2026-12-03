@@ -9,13 +9,21 @@ const scripts = [
   "handout-lessons-a.js",
   "handout-lessons-b.js",
   "handout-lessons-c.js",
+  "handout-lessons-d.js",
   "handout-course.js",
   "course.js",
   "course-components.js",
 ];
 
 export async function readMetadata(distPath) {
-  const content = await Promise.all(scripts.map(filename => readFile(join(distPath, filename), "utf8")));
+  const content = await Promise.all(scripts.map(async filename => {
+    try {
+      return await readFile(join(distPath, filename), "utf8");
+    } catch (error) {
+      if (filename === "handout-lessons-d.js" && error.code === "ENOENT") return "";
+      throw error;
+    }
+  }));
   const context = createContext({ window: {} });
   for (const [index, filename] of scripts.entries()) {
     runInContext(content[index], context, { filename });

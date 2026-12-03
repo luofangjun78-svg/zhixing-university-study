@@ -6,8 +6,9 @@
     { id: "review-continuity", title: "函数极限与连续性", start: 5, end: 8, summary: "辨认连续与间断，复习两个重要极限、等价无穷小和闭区间上的连续函数定理。" },
     { id: "review-derivatives", title: "导数与微分", start: 9, end: 11, summary: "从瞬时变化率出发，练习导数运算、高阶导数和复合函数微分，并理解一阶微分的形式不变性。" },
     { id: "review-applications", title: "中值定理与导数应用", start: 12, end: 16, summary: "检查中值定理与洛必达法则的条件，用泰勒公式做局部展开，再用导数判断曲线的形状。" },
+    { id: "review-integrals", title: "一元函数积分", start: 17, end: 18, summary: "从分割求和理解定积分的定义和性质，再用原函数和两类换元法计算不定积分。" },
   ];
-  const lessons = Object.assign({}, window.HANDOUT_LESSONS_A, window.HANDOUT_LESSONS_B, window.HANDOUT_LESSONS_C);
+  const lessons = Object.assign({}, window.HANDOUT_LESSONS_A, window.HANDOUT_LESSONS_B, window.HANDOUT_LESSONS_C, window.HANDOUT_LESSONS_D);
   const handouts = (window.HANDOUT_FILES || []).map(file => {
     const content = lessons[file.number];
     const unit = units.find(item => item.start <= file.number && file.number <= item.end);

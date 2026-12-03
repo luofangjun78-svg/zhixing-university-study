@@ -13,6 +13,10 @@
     return `handouts/originals/${encodeURIComponent(handout.filename)}`;
   }
 
+  function imageUrl(handout, page) {
+    return `handouts/previews/${handout.number}/${page}.webp`;
+  }
+
   function create({ route, icon, html, heading, tileIcon }) {
     let zoom = 100;
     let openHandout;
@@ -29,9 +33,17 @@
       const example = handout.sources.find(source => source !== first && /例|演算|练习/.test(source.label)) || handout.sources[1];
       const shown = [first, example].filter(Boolean);
       const remaining = handout.sources.filter(source => !shown.includes(source));
+      const sample = handout.sources.find(source => source.page === lesson.featuredPage);
+      const size = sample && handout.dimensions[sample.page - 1];
+      const preview = size ? `<figure class="lesson-source-preview">
+        <a href="${pageUrl(handout.number, sample.page)}" aria-label="在阅读器中打开课件第 ${sample.page} 页">
+          <img src="${imageUrl(handout, sample.page)}" width="${size[0]}" height="${size[1]}" loading="lazy" alt="${html(handout.title)}课件原页，第 ${sample.page} 页 · ${html(sample.label)}"></a>
+        <figcaption>课件原页 · 第 ${sample.page} 页 · ${html(sample.label)}</figcaption>
+      </figure>` : "";
       return `<aside class="lesson-handout" aria-label="对应课件">
         <div class="lesson-handout-head">${tileIcon("file")}<div><span>课件 ${numberLabel(handout.number)}</span><strong>${html(handout.filename)}</strong></div>
         ${pageLink(handout, 1, "查看原件", "button secondary compact")}</div>
+        ${preview}
         ${shown.length ? `<div class="source-links">${shown.map(linkForSource).join("")}</div>` : ""}
         ${remaining.length ? `<details class="source-more"><summary>更多参考页</summary><div class="source-links">${remaining.map(linkForSource).join("")}</div></details>` : ""}</aside>`;
     }
@@ -116,7 +128,7 @@
                 </select></label>
               </div>
               <div class="material-canvas" tabindex="0" aria-label="课件页图像，可用左右方向键翻页">
-                <img id="material-preview-image" width="${width}" height="${height}" style="--page-zoom:${zoom}%" src="handouts/previews/${handout.number}/${page}.webp" alt="${html(handout.title)} · PDF 第 ${page} 页${source ? " · " + html(source.label) : ""}">
+                <img id="material-preview-image" width="${width}" height="${height}" style="--page-zoom:${zoom}%" src="${imageUrl(handout, page)}" alt="${html(handout.title)} · PDF 第 ${page} 页${source ? " · " + html(source.label) : ""}">
               </div>
               <p class="material-caption">PDF 第 ${page} 页 / 共 ${handout.pages} 页${source ? " · " + html(source.label) : ""}</p>
               <p id="material-image-error" class="notice warning" hidden>这一页的预览未能载入，可打开上方的 PDF 原件。</p>

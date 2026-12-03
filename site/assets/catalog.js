@@ -346,6 +346,20 @@ window.UNIVERSITY_COURSES = [
         "required": true
       },
       {
+        "id": "handout-17",
+        "title": "定积分概念与性质",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-17",
+        "required": true
+      },
+      {
+        "id": "handout-18",
+        "title": "不定积分概念、性质与计算",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-18",
+        "required": true
+      },
+      {
         "id": "function-domain",
         "title": "定义域、值域、复合与反函数",
         "chapter": "函数与极限",

@@ -238,8 +238,10 @@
     const chosen = supplementary ? baseChapters : primaryChapters;
     const hasRoute = chosen === reviewChapters;
     const title = supplementary ? "拓展与原有课程" : routeTitles.catalog;
-    const caption = supplementary ? "打开之前的课时，或继续学习积分、多元微积分和进阶专题。"
-      : hasRoute ? "按课件 01—16 的授课顺序复习。每课可先读原件重点页，再用随堂题自测。"
+    const first = reviewLessons[0]?.handout.number;
+    const last = reviewLessons.at(-1)?.handout.number;
+    const caption = supplementary ? "打开原有课时，深入学习积分方法、多元微积分和进阶专题。"
+      : hasRoute ? `按课件 ${String(first).padStart(2, "0")}—${String(last).padStart(2, "0")} 的授课顺序复习。每课可先读原件重点页，再用随堂题自测。`
       : "按顺序学习，或直接选择要复习的课时。";
     const aside = `<span class="outline-summary">${chosen.length} ${hasRoute ? "个阶段" : "个章节"} · ${chosen.reduce((total, chapter) => total + chapter.lessons.length, 0)} 课</span>`;
     return `<section class="dashboard-outline" aria-labelledby="course-outline-heading">
