@@ -1,0 +1,273 @@
+body[data-university-course] {
+  --course-paper: #f5f2e9;
+  --course-sheet: #fdfbf5;
+  --course-panel: #faf7ee;
+  --course-ink: #162d2a;
+  --course-muted: #4e6059;
+  --course-line: #ddd7c8;
+  --course-shadow: 0 1px 2px #162d2a09, 0 6px 18px #162d2a08;
+  --course-depth: 0 2px 5px #10262114, 0 18px 34px -20px #10262175;
+  --course-radius: 14px;
+  --course-serif: "Noto Serif SC", "Songti SC", SimSun, serif;
+  --course-on-dark: #f9f7eb;
+  --course-quiet-on-dark: #d5e3db;
+  --ink: var(--course-ink);
+  --muted: var(--course-muted);
+  --line: var(--course-line);
+  --accent: var(--course-accent);
+  background: var(--course-paper);
+}
+
+body[data-university-course="programming"] {
+  --course-accent: #315b79;
+  --course-deep: #254967;
+  --course-tint: #e7eef2;
+  --course-mark: #c4deea;
+  --course-dark: #162c35;
+  --course-dark-end: #294550;
+  --bg: var(--course-paper);
+  --panel: var(--course-sheet);
+  --accent-strong: var(--course-deep);
+  --accent-soft: var(--course-tint);
+  --faint: #596960;
+}
+
+body[data-university-course="analysis"] {
+  --course-accent: #246651;
+  --course-deep: #1a5141;
+  --course-tint: #e5eee4;
+  --course-mark: #bce0c5;
+  --course-dark: #18312b;
+  --course-dark-end: #2a4e40;
+  --page: var(--course-paper);
+  --white: var(--course-sheet);
+  --text: #293d35;
+  --accent-deep: var(--course-deep);
+  --soft: var(--course-tint);
+  --faint: #586a61;
+}
+
+body[data-university-course="linear-algebra"] {
+  --course-accent: #83571e;
+  --course-deep: #674315;
+  --course-tint: #f2e9d7;
+  --course-mark: #ecd6a5;
+  --course-dark: #202e29;
+  --course-dark-end: #353c2b;
+  --paper: var(--course-paper);
+  --white: var(--course-sheet);
+  --accent-deep: var(--course-deep);
+  --wash: var(--course-tint);
+}
+
+body[data-university-course] :is(.sidebar, .topbar, .site-header) {
+  background: var(--course-sheet);
+  border-color: var(--course-line);
+}
+
+body[data-university-course] :is(.nav-item, .nav-link, .breadcrumbs) { color: var(--course-muted); }
+
+body[data-university-course] :is(.nav-item, .nav-link):hover,
+body[data-university-course] :is(.nav-item, .nav-link)[aria-current="page"] {
+  background: var(--course-tint);
+  color: var(--course-deep);
+}
+
+body[data-university-course] .nav-link[aria-current="page"] .icon { color: inherit; }
+
+body[data-university-course] :is(.brand-glyph, .brand-mark, .brand-icon, .mobile-mark) {
+  background: var(--course-deep);
+  box-shadow: inset 0 0 0 1px #fff2, 0 2px 6px #10262122;
+}
+
+body[data-university-course] :is(.side-progress, .sidebar-bottom, .top-search, .search-toggle) {
+  background: var(--course-panel);
+  border-color: var(--course-line);
+}
+
+body[data-university-course] :is(.workspace, .app-shell, .site-main, .site-header, dialog) :focus-visible {
+  outline-color: var(--course-accent);
+}
+
+body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) :focus-visible {
+  outline-color: var(--course-mark);
+}
+
+body[data-university-course] :is(.page-head h1, .learning-home-header h1, .reader-article h1, .lesson-header h1, .section-head h2) {
+  font-family: var(--course-serif);
+  font-synthesis: weight;
+  letter-spacing: .012em;
+}
+
+body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) {
+  background: var(--course-dark);
+  background: linear-gradient(119deg in oklch, var(--course-dark), var(--course-dark-end));
+  border: 1px solid var(--course-dark);
+  border-radius: 22px;
+  color: var(--course-on-dark);
+  box-shadow: var(--course-depth);
+}
+
+body[data-university-course] :is(.resume-main h2, .continue-copy h1, .textbook-hero h1) {
+  color: var(--course-on-dark);
+  font-family: var(--course-serif);
+  font-synthesis: weight;
+  letter-spacing: .018em;
+}
+
+body[data-university-course] :is(.resume-label, .continue-kicker, .textbook-hero .eyebrow, .hero-tagline) { color: var(--course-mark); }
+body[data-university-course] :is(.resume-context, .resume-question, .continue-unit, .continue-location p, .hero-description) { color: var(--course-quiet-on-dark); }
+body[data-university-course] :is(.continue-unit span, .continue-location p span) { color: var(--course-mark); }
+
+body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) :is(.button, .btn).primary {
+  background: #f8f3df;
+  border-color: #f8f3df;
+  color: var(--course-dark);
+  box-shadow: 0 1px 2px #0001, 0 4px 10px #0002;
+}
+
+body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) :is(.button, .btn).primary:hover {
+  background: #fffdf4;
+  border-color: #fffdf4;
+}
+
+body[data-university-course] :is(.panel, .lesson-card, .paper-card, .archive-card, .course-card, .link-card, .list-row, .topic-link, .status-panel, .outline-chapter, .directory-group, .reader-article) {
+  background: var(--course-sheet);
+  border-color: var(--course-line);
+}
+
+body[data-university-course] :is(.panel, .lesson-card, .paper-card, .archive-card, .course-card, .link-card, .reader-article) {
+  border-radius: var(--course-radius);
+  box-shadow: var(--course-shadow);
+}
+
+body[data-university-course] :is(a.lesson-card, .course-card, a.list-row, .topic-link):hover {
+  border-color: color-mix(in oklch, var(--course-accent) 45%, var(--course-line));
+  background: color-mix(in oklch, var(--course-tint) 43%, var(--course-sheet));
+}
+
+body[data-university-course] :is(.directory-unit, .outline-chapter > summary, .lesson-nav a):hover { background: var(--course-panel); }
+body[data-university-course] :is(.directory-lesson, .outline-lesson, .reader-section-links a, .lesson-nav a)[aria-current] {
+  background: var(--course-tint);
+  color: var(--course-deep);
+}
+
+body[data-university-course] :is(.question-card, .panel.question, .panel.review-card) {
+  border-inline-start-color: color-mix(in oklch, var(--course-accent) 50%, var(--course-line));
+}
+
+body[data-university-course] :is(.filter-bar, .session-progress, .stat, .score-box) {
+  background: var(--course-panel);
+  border-color: var(--course-line);
+}
+
+body[data-university-course] :is(.stat, .score-box) strong { color: var(--course-deep); }
+
+body[data-university-course] :is(.option, .choice):not([data-result]) { border-color: var(--course-line); }
+body[data-university-course] :is(.option, .choice):not([data-result]):has(input:checked),
+body[data-university-course] .choice[aria-pressed="true"] {
+  background: var(--course-tint);
+  border-color: color-mix(in oklch, var(--course-accent) 55%, var(--course-line));
+}
+
+body[data-university-course] :is(.timer, .score-strip, .stats, .progress-meta, .sidebar-bottom, .side-progress, .figure-footer) {
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-university-course] dialog {
+  color: var(--course-ink);
+  background: var(--course-sheet);
+  border-color: var(--course-line);
+  border-radius: 17px;
+  box-shadow: 0 2px 6px #10262124, 0 28px 64px #10262148;
+}
+
+body[data-university-course] dialog::backdrop { background: #142b27a0; }
+
+/* Programming: the workspace and reader share a soft slate accent. */
+body[data-university-course="programming"] :is(.learning-home, .learning-reader) {
+  --study-background: var(--course-paper);
+  --study-border: var(--course-line);
+  --study-on-accent: var(--course-deep);
+}
+
+body[data-university-course="programming"].learning-mode { --study-background: var(--course-paper); }
+
+body[data-university-course="programming"] .resume-progress {
+  border-color: #95b3c14f;
+  border-radius: var(--course-radius);
+  background: #132c3a66;
+  color: var(--course-quiet-on-dark);
+  box-shadow: inset 0 1px 0 #fff0e514;
+}
+
+body[data-university-course="programming"] .resume-progress strong { color: var(--course-on-dark); }
+body[data-university-course="programming"] .resume-progress .track { background: #c4deea33; }
+body[data-university-course="programming"] .resume-progress .track > span { background: var(--course-mark); }
+body[data-university-course="programming"] .reader-sidebar { background: var(--course-panel); border-color: var(--course-line); }
+body[data-university-course="programming"] :is(.reader-problem .reader-question, .reader-section-links a:hover) { color: var(--course-deep); }
+body[data-university-course="programming"] :is(.reader-section-links, .reader-section + .reader-section, .directory-group > ul) { border-color: var(--course-line); }
+
+/* Mathematical analysis: retain the existing progress diagram and math plots. */
+body[data-university-course="analysis"] .continue-location { border-inline-start-color: #bce0c582; }
+body[data-university-course="analysis"] .continue-location h2 { color: var(--course-on-dark); }
+body[data-university-course="analysis"] .continue-meter {
+  border-color: #d9f1df3d;
+  border-radius: var(--course-radius);
+  color: var(--course-mark);
+  background-color: #193d32;
+  background-image: radial-gradient(#d0f2d837 .8px, transparent .8px);
+  box-shadow: inset 0 1px 0 #fff0e515;
+}
+
+body[data-university-course="analysis"] .continue-meter-mark circle:nth-child(2) { stroke: #719985; }
+body[data-university-course="analysis"] .continue-meter-copy { color: var(--course-on-dark); background: #193d32; }
+body[data-university-course="analysis"] :is(.continue-meter-mark strong, .continue-meter-copy strong) { color: var(--course-on-dark); }
+body[data-university-course="analysis"] .continue-meter-copy span { color: var(--course-quiet-on-dark); }
+body[data-university-course="analysis"] .progress-track span { background: var(--course-accent); transition: none; }
+body[data-university-course="analysis"] .outline-chapter-mark { background: var(--course-tint); }
+body[data-university-course="analysis"] .reader-block h2::before { background: var(--course-accent); }
+
+/* Linear algebra: keep the blue and teal vector key against light plotting paper. */
+body[data-university-course="linear-algebra"] .textbook-hero { grid-template-columns: .98fr 1fr; }
+body[data-university-course="linear-algebra"] .textbook-hero .eyebrow::before { background: var(--course-mark); }
+body[data-university-course="linear-algebra"] .textbook-hero .btn:not(.primary) {
+  background: #fff0d40b;
+  border-color: #eddfbd66;
+  color: var(--course-on-dark);
+}
+
+body[data-university-course="linear-algebra"] .textbook-hero .btn:not(.primary):hover { background: #fff0d422; }
+body[data-university-course="linear-algebra"] .hero-figure {
+  margin: 10px;
+  border: 1px solid #e3d9c4;
+  border-radius: 12px;
+  background: #f8f4e9;
+}
+
+body[data-university-course="linear-algebra"] .hero-figure :focus-visible { outline-color: var(--course-accent); }
+body[data-university-course="linear-algebra"] .hero-figure .segment {
+  background: #eee6d3;
+  border-color: #ded0b4;
+  border-radius: 11px;
+  padding: 3px;
+}
+
+body[data-university-course="linear-algebra"] .hero-figure .segment button { border-radius: 8px; }
+body[data-university-course="linear-algebra"] .hero-figure .segment button[aria-pressed="true"] { background: var(--course-sheet); }
+body[data-university-course="linear-algebra"] .course-card .thumb { background: #edf1f2; }
+body[data-university-course="linear-algebra"] .lesson-nav { background: var(--course-panel); }
+
+@media (max-width: 760px) {
+  body[data-university-course="linear-algebra"] .textbook-hero { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) { border-radius: 16px; }
+  body[data-university-course="linear-algebra"] .hero-figure { margin: 8px; border-radius: 8px; }
+}
+
+@media (forced-colors: active) {
+  body[data-university-course] :is(.workspace, .app-shell, .site-main, .site-header, dialog) :focus-visible { outline-color: Highlight; }
+  body[data-university-course] :is(.nav-item, .nav-link)[aria-current="page"] { outline: 1px solid Highlight; outline-offset: -1px; }
+}

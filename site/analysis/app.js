@@ -48,6 +48,7 @@
   const progress = window.CourseProgress;
   const studyTools = window.CourseStudyTools;
   const practiceProfile = window.UNIVERSITY_PRACTICE_PROFILE;
+  const motion = window.StudyMotion;
   const components = window.CourseComponents.create({ route, icon, html: escapeHtml, link, button });
   const handoutUI = window.HandoutComponents.create({ route, icon, html: escapeHtml, heading, tileIcon });
   const legacyKey = course.id === "engineering-math" ? "engineering-math-studio-v1" : undefined;
@@ -382,7 +383,7 @@
   }
 
   function questionRow(question, right) {
-    return `<article class="list-row question-line">
+    return `<article class="list-row question-line" data-study-result="${escapeHtml(question.id)}">
       ${tileIcon(question.type === "choice" ? "grid" : "pencil")}
       <div class="row-content"><div class="question-tag-line">${badge(question.category)}<span>${escapeHtml(chapterById.get(question.chapter)?.title)}</span><span>·</span><span>${questionType(question)}</span></div>
       ${math(question.prompt)}</div>
@@ -414,7 +415,9 @@
     const chapter = document.querySelector("#chapter-filter").value;
     const profile = practiceProfile.summarize(questions.filter(question => !chapter || question.chapter === chapter));
     document.querySelector("#chapter-practice-profile").textContent = profile?.label || "";
-    list.innerHTML = pool.length ? pool.map(question => questionRow(question, link("做题", "question", question.id, "tertiary compact"))).join("") : empty("没有匹配的题目", "可切换章节或题型后继续筛选。");
+    const markup = pool.length ? pool.map(question => questionRow(question, link("做题", "question", question.id, "tertiary compact"))).join("") : empty("没有匹配的题目", "可切换章节或题型后继续筛选。");
+    if (motion) motion.replaceResults(list, markup);
+    else list.innerHTML = markup;
     document.querySelector("#question-count").textContent = `${pool.length} 道题`;
     document.querySelector('[data-action="start-filter"]').disabled = !pool.length;
     typeset(list);
@@ -785,9 +788,11 @@
       return { ...item, rank: title === query ? 3 : title.includes(query) ? 2 : item.priority };
     }).filter(Boolean).sort((a, b) => b.rank - a.rank) : lessons.slice(0, 5).map(lesson => ({ name: "lesson", id: lesson.id, title: lesson.title, context: lesson.chapter.title }));
     const area = document.querySelector("#search-results");
-    area.innerHTML = `<h2>${query ? `${matches.length} 个搜索结果${matches.length > 24 ? " · 显示前 24 项" : ""}` : "开始学习"}</h2>
-    ${matches.length ? matches.slice(0, 24).map(item => `<a class="list-row" href="${route(item.name, item.id)}">
+    const markup = `<h2>${query ? `${matches.length} 个搜索结果${matches.length > 24 ? " · 显示前 24 项" : ""}` : "开始学习"}</h2>
+    ${matches.length ? matches.slice(0, 24).map(item => `<a class="list-row" href="${route(item.name, item.id)}" data-study-result="${escapeHtml(item.name + "/" + item.id)}">
       ${icon(iconForSearch[item.name])}<div class="row-content">${math(item.title, "strong")}<small>${escapeHtml(item.context)}</small></div></a>`).join("") : '<p class="empty">试试知识点名称，例如「极限」「梯度」「换元」。</p>'}`;
+    if (motion) motion.replaceResults(area, markup);
+    else area.innerHTML = markup;
     typeset(area);
   }
 
@@ -974,7 +979,10 @@
   main.addEventListener("click", handleAction);
   main.addEventListener("input", handleAnswer);
   main.addEventListener("change", handleChange);
-  window.addEventListener("hashchange", () => render(true));
+  window.addEventListener("hashchange", event => {
+    if (motion) motion.navigate(main, event, () => render(true));
+    else render(true);
+  });
   window.addEventListener("scroll", () => {
     if (restoring || currentRoute?.name !== "lesson" || readingTimer) return;
     readingTimer = setTimeout(() => {

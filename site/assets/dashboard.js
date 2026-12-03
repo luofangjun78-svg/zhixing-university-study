@@ -2,11 +2,16 @@
   'use strict';
   const { courses, courseHref, escape } = window.UniversityStudy;
   const store = window.UniversityProgress;
-  const resumeBox = document.querySelector('#uni-resume');
+  const resumeBox = document.querySelector('#uni-resume-state');
   const grid = document.querySelector('#uni-course-grid');
   const upload = document.querySelector('#uni-import-file');
   const status = document.querySelector('#uni-transfer-status');
+  const totalLine = document.querySelector('#uni-total-line');
   const pageArt = { programming: 'for (...)', analysis: 'Δy / Δx', 'linear-algebra': 'A x = b' };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrowLayout = matchMedia('(max-width: 700px)');
+  let previousResume = '';
+  let resumeMotion;
 
   function continueLink(course, record, label) {
     return '<a class="uni-btn uni-primary" href="' + escape(courseHref(course, record.hash, true)) + '">' + label + '</a>';
@@ -14,6 +19,36 @@
   function readableLocation(record) {
     return [record.chapterTitle, record.sectionTitle].filter(Boolean).join(' / ');
   }
+
+  function showResume(markup) {
+    if (markup === previousResume) return;
+    resumeMotion?.cancel();
+    resumeBox.innerHTML = markup;
+    if (previousResume && resumeBox.animate) {
+      const duration = reduceMotion.matches ? 150 : narrowLayout.matches ? 255 : 170;
+      const movement = reduceMotion.matches ? 'none' : 'translateY(5px)';
+      resumeMotion = resumeBox.animate([
+        { opacity: .65, transform: movement },
+        { opacity: 1, transform: 'none' }
+      ], { duration, easing: 'cubic-bezier(.2,.75,.3,1)' });
+    }
+    previousResume = markup;
+  }
+
+  function courseCard(course) {
+    return '<article class="uni-card uni-theme-' + escape(course.theme) + '" data-course="' + escape(course.id) + '">' +
+      '<div class="uni-card-art" aria-hidden="true"><span>' + escape(pageArt[course.id] || course.shortTitle) + '</span><i></i></div>' +
+      '<div class="uni-card-body"><h3>' + escape(course.title) + '</h3>' +
+      '<p class="uni-card-copy">' + escape(course.description) + '</p><p class="uni-feature">' + escape(course.feature) + '</p>' +
+      '<div class="uni-card-progress"><span></span><strong></strong></div>' +
+      '<div class="uni-course-meter"><span aria-hidden="true"></span><progress aria-label="' + escape(course.title) + '进度"></progress></div>' +
+      '<div class="uni-card-visit"></div><div class="uni-actions"><a class="uni-btn" href="' + escape(courseHref(course)) + '">进入课程</a></div></div></article>';
+  }
+
+  grid.innerHTML = courses.map(courseCard).join('');
+  totalLine.innerHTML = courses.map(course => '<i class="uni-theme-' + escape(course.theme) + '"></i>').join('');
+  document.querySelector('#uni-course-count').textContent = courses.length + ' 门课程';
+
   function render() {
     const results = courses.map(course => ({ course, ...store.stats(course), visit: store.last(course) }));
     const record = store.latest();
@@ -23,31 +58,78 @@
     let resume;
     if (latestCourse) {
       const track = readableLocation(record);
-      resume = '<p class="uni-kicker">' + escape(latestCourse.title) + '</p><h3 class="uni-resume-lesson">' +
+      resume = '<h2 id="resume-title">继续学习</h2><p class="uni-kicker">' + escape(latestCourse.title) + '</p><h3 class="uni-resume-lesson">' +
         escape(record.lessonTitle) + '</h3>' + (track ? '<p class="uni-resume-detail">' + escape(track) + '</p>' : '') +
         '<div class="uni-actions">' + continueLink(latestCourse, record, '回到上次位置') + '</div>';
     } else {
       const choices = results.map(({course,visit}) => visit ? continueLink(course, visit, escape(course.shortTitle)) :
         '<a class="uni-btn uni-on-dark" href="' + escape(courseHref(course)) + '">' + escape(course.shortTitle) + '</a>').join('');
-      resume = '<p class="uni-resume-empty">' + (results.some(result => result.visit) ?
-        '选择一门课程，回到已保存的课时。' : '选一门课开始学习。下次打开这里，可以回到上次读到的小节。') +
+      resume = '<h2 id="resume-title">开始学习</h2><p class="uni-resume-empty">' + (results.some(result => result.visit) ?
+        '选择课程，回到已保存的学习位置。' : '选择一门课开始。学习进度会保存在当前浏览器。') +
         '</p><div class="uni-actions">' + choices + '</div>';
     }
-    resumeBox.innerHTML = '<div class="uni-resume-main"><h2 id="resume-title">继续学习</h2>' + resume +
-      '</div><div class="uni-summary"><span>已完成课时</span><p><strong>' + done + '</strong><span> / ' + total + '</span></p>' +
-      '<div class="uni-total-line" aria-hidden="true">' + results.map(({course,percent,total}) =>
-        '<i class="uni-theme-' + course.theme + '" style="flex:' + total + ';--value:' + percent + '%"></i>').join('') + '</div></div>';
-    document.querySelector('#uni-course-count').textContent = courses.length + ' 门课程';
-    grid.innerHTML = results.map(({course,done,total,percent,visit}) =>
-      '<article class="uni-card uni-theme-' + course.theme + '"><div class="uni-card-art" aria-hidden="true"><span>' +
-      escape(pageArt[course.id] || course.shortTitle) + '</span><i></i></div><div class="uni-card-body"><h3>' +
-      escape(course.title) + '</h3><p class="uni-card-copy">' + escape(course.description) + '</p><p class="uni-feature">' +
-      escape(course.feature) + '</p><div class="uni-card-progress"><span>已完成 ' + done + ' / ' + total +
-      ' 课时</span><strong>' + percent + '%</strong></div><progress aria-label="' + escape(course.title) + '进度" value="' + done + '" max="' + total + '"></progress>' +
-      (visit ? '<div class="uni-card-visit" title="' + escape(visit.lessonTitle) + '">上次学习 · ' + escape(visit.lessonTitle) + '</div>' :
-        '<div class="uni-card-visit">尚未开始</div>') +
-      '<div class="uni-actions"><a class="uni-btn" href="' + escape(courseHref(course)) + '">进入课程</a></div></div></article>').join('');
+    showResume(resume);
+    document.querySelector('#uni-done').textContent = done;
+    document.querySelector('#uni-total').textContent = ' / ' + total;
+    results.forEach(({ done, total, percent, visit }, index) => {
+      const card = grid.children[index];
+      const fill = String(percent / 100);
+      const segment = totalLine.children[index];
+      segment.style.flexGrow = total;
+      segment.style.setProperty('--fill', fill);
+      card.querySelector('.uni-card-progress span').textContent = `已完成 ${done} / ${total} 课时`;
+      card.querySelector('.uni-card-progress strong').textContent = `${percent}%`;
+      card.querySelector('.uni-course-meter').style.setProperty('--fill', fill);
+      const meter = card.querySelector('progress');
+      meter.max = Math.max(1, total);
+      meter.value = done;
+      const location = card.querySelector('.uni-card-visit');
+      location.textContent = visit ? '上次学习 · ' + visit.lessonTitle : '尚未开始';
+      location.title = visit?.lessonTitle || '';
+    });
   }
+
+  const plot = document.querySelector('.uni-hero-plot');
+  const drawing = plot.getContext('2d');
+  function drawStudyPlot() {
+    if (!drawing) return;
+    const width = plot.clientWidth;
+    const height = plot.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    plot.width = Math.round(width * ratio);
+    plot.height = Math.round(height * ratio);
+    drawing.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    const scale = Math.min(width / 395, height / 267);
+    const point = (u, v) => {
+      const elevation = .59 * Math.sin(u * 1.1) * Math.cos(v * .75) + .09 * (u * u - v * v);
+      return [width * .59 + (u * 43 - v * 41) * scale,
+        height * .44 + (u * 13 + v * 17 - elevation * 45) * scale];
+    };
+    function trace(coordinates, color, weight) {
+      drawing.beginPath();
+      coordinates.forEach(([x, y], index) => index ? drawing.lineTo(x, y) : drawing.moveTo(x, y));
+      drawing.strokeStyle = color;
+      drawing.lineWidth = weight;
+      drawing.stroke();
+    }
+    const steps = Array.from({ length: 49 }, (_, i) => (i - 24) / 10);
+    for (let i = -6; i <= 6; i += 1) {
+      const fixed = i * .4;
+      trace(steps.map(u => point(u, fixed)), 'rgba(166,207,184,.24)', 1);
+      trace(steps.map(v => point(fixed, v)), 'rgba(97,175,153,.48)', 1);
+    }
+    trace(steps.map(u => point(u, .4)), '#d8b67e', 1.65);
+    const [x, y] = point(.8, .4);
+    drawing.beginPath();
+    drawing.arc(x, y, 3.5, 0, Math.PI * 2);
+    drawing.fillStyle = '#e9c990';
+    drawing.fill();
+  }
+  if (window.ResizeObserver) new ResizeObserver(drawStudyPlot).observe(plot);
+  else window.addEventListener('resize', drawStudyPlot);
+  drawStudyPlot();
   document.querySelector('#uni-old-sites').innerHTML = courses.filter(course => course.oldOrigin).map(course =>
     '<li><span>' + escape(course.title) + '</span><a class="uni-link" target="_blank" rel="noopener" href="' +
     escape(new URL('/export-progress/', course.oldOrigin).href) + '">在旧站导出</a></li>').join('');

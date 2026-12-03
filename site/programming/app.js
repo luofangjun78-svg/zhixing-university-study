@@ -14,6 +14,7 @@
   const slideDecks = window.CLAB_SLIDE_DECKS;
   const topicExamples = window.CLAB_TOPIC_EXAMPLES;
   const engine = window.CLAB_ENGINE;
+  const motion = window.StudyMotion;
   const main = document.querySelector("#main-content");
   const dialog = document.querySelector("#site-dialog");
   const storageKey = course.id + ":v1";
@@ -465,7 +466,7 @@
   }
 
   function topicLink(topic) {
-    return `<a class="topic-link" href="#topic/${topic.id}">
+    return `<a class="topic-link" href="#topic/${topic.id}" data-study-result="${esc(topic.id)}">
       <span><strong>${esc(topic.title)}</strong><small>计导-${topic.deck} · 第 ${esc(topic.pages)} 页</small></span>
       ${state.masteredTopics[topic.id] ? icon("check") + '<span class="sr-only">已掌握</span>' : ""}
     </a>`;
@@ -518,7 +519,10 @@
   function updateTopicIndex() {
     const groups = searchTopics();
     document.querySelector("#topic-count").textContent = topicResultCount(groups);
-    document.querySelector("#topic-results").innerHTML = topicResults(groups);
+    const results = document.querySelector("#topic-results");
+    const markup = topicResults(groups);
+    if (motion) motion.replaceResults(results, markup);
+    else results.innerHTML = markup;
   }
 
   function chapterTopics(lesson) {
@@ -1462,7 +1466,9 @@
       save();
       const panel = event.target.closest(".lesson-check");
       panel.innerHTML = lessonCheckMarkup(lesson, question, index);
-      panel.querySelector(".reader-feedback").focus();
+      const feedback = panel.querySelector(".reader-feedback");
+      feedback.focus();
+      motion?.enter(feedback);
       rememberReading(panel.closest("[data-reading-section]"));
     }
   });
@@ -1486,9 +1492,10 @@
     main.focus();
   });
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  window.addEventListener("hashchange", () => {
+  window.addEventListener("hashchange", (event) => {
     rememberReading();
-    render(true);
+    if (motion) motion.navigate(main, event, () => render(true));
+    else render(true);
   });
   window.addEventListener("scroll", () => {
     if (!activeLessonId || restoringReading) return;

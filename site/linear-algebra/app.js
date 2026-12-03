@@ -20,6 +20,7 @@ const footer = document.querySelector('#site-footer');
 const searchDialog = document.querySelector('#search-dialog');
 const confirmDialog = document.querySelector('#confirm-dialog');
 const notice = document.querySelector('#notice');
+const studyMotion = window.StudyMotion;
 
 const storageKey = 'xianxing-course-v1';
 const types = { concept: '概念辨析', calculation: '计算题', proof: '证明题', synthesis: '综合题' };
@@ -391,7 +392,7 @@ function exampleHref(id) {
 }
 function exampleLink(example) {
   const section = lessonMap.get(exampleTargets[example.id])?.lesson.bookSection;
-  return '<a class="topic-link" href="' + exampleHref(example.id) + '"><strong>' + e(example.title) + '</strong><p>' + e(example.summary) +
+  return '<a class="topic-link" href="' + exampleHref(example.id) + '" data-study-result="example/' + e(example.id) + '"><strong>' + e(example.title) + '</strong><p>' + e(example.summary) +
     '</p><small>' + e(section?.reference) + ' 课节例题<br>' + e(textPages(example)) + '</small></a>';
 }
 function originalPages(entry, id, label, current = entry.start) {
@@ -674,10 +675,12 @@ function searchResults(query) {
   const hasTerms = entry => terms.every(term => normalizeSearch([entry.title, entry.summary, entry.reference].join(' ')).includes(term));
   const examples = terms.length ? bookExamples.filter(hasTerms).map(exampleLink).join('') : '';
   const resultsHtml = choices.map(({ chapter, lesson }) => '<a class="topic-link" href="' + href('lesson', lesson.id) +
-    '"><strong>' + e(lesson.title) + '</strong><p>' + e(lesson.summary) + '</p><small>' + e(chapterLabel(chapter)) +
+    '" data-study-result="lesson/' + e(lesson.id) + '"><strong>' + e(lesson.title) + '</strong><p>' + e(lesson.summary) + '</p><small>' + e(chapterLabel(chapter)) +
     (lesson.bookSection ? ' · ' + e(lesson.bookSection.reference) : '') + '</small></a>').join('') + examples;
-  searchDialog.querySelector('.search-results').innerHTML = resultsHtml ||
-    '<p class="muted">未找到匹配的知识点。可以试试「秩」或「消元」等更短的词。</p>';
+  const area = searchDialog.querySelector('.search-results');
+  const markup = resultsHtml || '<p class="muted">未找到匹配的知识点。可以试试「秩」或「消元」等更短的词。</p>';
+  if (studyMotion) studyMotion.replaceResults(area, markup);
+  else area.innerHTML = markup;
 }
 function openSearch() {
   if (searchDialog.open || confirmDialog.open) return;
@@ -793,6 +796,7 @@ document.addEventListener('click', event => {
   if (act === 'question') {
     const index = Number(button.dataset.index);
     if (index < 0 || index >= set.questionIds.length) return;
+    const direction = Math.sign(index - session.index);
     session.index = index;
     save();
     testPage(set);
@@ -800,6 +804,7 @@ document.addEventListener('click', event => {
     card?.setAttribute('tabindex', '-1');
     card?.focus({ preventScroll: true });
     if (card && (card.getBoundingClientRect().top < 0 || card.getBoundingClientRect().top > innerHeight * .8)) card.scrollIntoView({ block: 'start' });
+    if (direction) studyMotion?.enter(card, direction);
   }
   if (act === 'check-one') {
     const question = questionMap.get(set.questionIds[session.index]);
@@ -811,6 +816,7 @@ document.addEventListener('click', event => {
     target.querySelector('details').open = true;
     target.hidden = false;
     target.scrollIntoView({ block: 'nearest' });
+    studyMotion?.enter(target);
   }
   if (act === 'submit-test') confirmSubmit(set);
   if (act === 'finish-test') finishTest(set, session.deadline !== null && session.deadline <= Date.now());
@@ -835,7 +841,10 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   openSearch();
 });
-addEventListener('hashchange', () => render());
+addEventListener('hashchange', event => {
+  if (studyMotion) studyMotion.navigate(main, event, () => render());
+  else render();
+});
 function tick() {
   const [section, activeId] = route();
   const activeSetId = section === 'practice' ? practiceAt(activeId)?.id : null;
