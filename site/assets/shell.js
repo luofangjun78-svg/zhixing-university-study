@@ -123,7 +123,7 @@
     const links = courses.map(course => '<a href="' + escape(courseHref(course)) + '"' +
       (course === current ? ' aria-current="page"' : '') + '>' + escape(course.shortTitle) + '</a>').join('');
     header.innerHTML = '<div class="uni-header-inner"><a class="uni-brand" href="' + escape(home()) +
-      '"><span class="uni-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong>知行</strong><span>大学自学</span></a>' +
+      '"><span class="uni-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong>工科数学分析学习网站</strong></a>' +
       '<nav class="uni-nav" aria-label="全站课程"><a href="' + escape(home()) + '"' + (!current ? ' aria-current="page"' : '') +
       '>我的课程</a>' + links + '<span class="uni-nav-indicator" aria-hidden="true"></span></nav><a class="uni-transfer-link" href="' + escape(home('#transfer')) + '">学习记录</a></div>';
     document.body.prepend(header);

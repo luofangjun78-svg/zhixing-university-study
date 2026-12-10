@@ -1,4 +1,4 @@
-# 知行 · 大学自学
+# 工科数学分析学习网站
 
 一个面向大学低年级的自学网站，把计算导论与程序设计、工科数学分析和线性代数放进同一张课程表。三门课各自保存进度，首页会把你带回最近读到的小节。
 
@@ -11,7 +11,7 @@
 | 课程 | 内容与功能 | 在线入口 |
 | --- | --- | --- |
 | 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](https://luofangjun78-svg.github.io/zhixing-university-study/programming/#home) |
-| 工科数学分析 | 18 个主线课件课时，从数列极限到一元函数积分，另有原有专题课程。包含割线与黎曼和演示、逐页课件、讲稿播放器和练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
+| 工科数学分析 | 20 个主线课件课时，从数列极限到积分计算与可积条件，另有原有专题课程。包含割线与黎曼和演示、逐页课件、讲稿播放器和练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
 | 线性代数 | 按教材组织为 9 章、40 节，包含 51 个主线课时及选学课时。可以读教材原页、做向量实验和参加模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#/) |
 
 ## 学习进度

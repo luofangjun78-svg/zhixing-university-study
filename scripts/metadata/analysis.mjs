@@ -10,6 +10,7 @@ const scripts = [
   "handout-lessons-b.js",
   "handout-lessons-c.js",
   "handout-lessons-d.js",
+  "handout-lessons-e.js",
   "handout-course.js",
   "course.js",
   "course-components.js",
@@ -20,7 +21,7 @@ export async function readMetadata(distPath) {
     try {
       return await readFile(join(distPath, filename), "utf8");
     } catch (error) {
-      if (filename === "handout-lessons-d.js" && error.code === "ENOENT") return "";
+      if (["handout-lessons-d.js", "handout-lessons-e.js"].includes(filename) && error.code === "ENOENT") return "";
       throw error;
     }
   }));

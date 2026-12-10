@@ -218,7 +218,7 @@ window.UNIVERSITY_COURSES = [
     "path": "analysis",
     "title": "工科数学分析",
     "shortTitle": "数学分析",
-    "description": "从极限到导数，在课件、图形演示和例题之间来回核对。",
+    "description": "从极限、导数到一元函数积分，结合课件原页、图形演示与练习复习。",
     "feature": "割线演示 · 讲稿播放器",
     "theme": "blue",
     "homeHash": "#home",
@@ -357,6 +357,20 @@ window.UNIVERSITY_COURSES = [
         "title": "不定积分概念、性质与计算",
         "chapter": "一元函数积分",
         "hash": "#lesson/handout-18",
+        "required": true
+      },
+      {
+        "id": "handout-19",
+        "title": "定积分与不定积分的计算",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-19",
+        "required": true
+      },
+      {
+        "id": "handout-20",
+        "title": "定积分存在条件与可积函数类",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-20",
         "required": true
       },
       {

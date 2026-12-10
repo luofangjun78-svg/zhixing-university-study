@@ -142,7 +142,7 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = '知行-学习进度-' + payload.exportedAt.slice(0, 10) + '.json';
+    a.download = '工科数学分析学习网站-学习进度-' + payload.exportedAt.slice(0, 10) + '.json';
     document.body.append(a);
     a.click();
     a.remove();
