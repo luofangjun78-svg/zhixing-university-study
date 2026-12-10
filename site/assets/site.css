@@ -70,7 +70,7 @@
 .uni-course-return:hover { background: #e4f3ed; }
 .uni-header a:active { transform: scale(.97); }
 @media (min-width: 746px) {
-  body[data-university-course="analysis"] .sidebar { top: var(--uni-masthead-offset,0px); }
+  body:is([data-university-course="analysis"], [data-study-layout]) .sidebar { top: var(--uni-masthead-offset,0px); }
 }
 .uni-intro { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 34px 0 19px; }
 .uni-home h1 { font: 700 clamp(2.2rem,5vw,3.65rem)/1.16 var(--uni-serif); letter-spacing: .035em; }

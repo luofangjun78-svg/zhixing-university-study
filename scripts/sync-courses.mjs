@@ -3,7 +3,6 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replaceDirectory } from './replace-directory.mjs';
 import { makeExporter } from './migration-export.mjs';
-import { splitLinearPage } from './split-linear-page.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const site = join(root, 'site');
@@ -42,6 +41,7 @@ async function syncCourses(selectedIds) {
 
   for (const { course, input } of entries) {
     if (selectedIds.length && !selectedIds.includes(course.id)) continue;
+    if (input === join(site, course.path)) continue;
     const original = await readFile(join(input, 'index.html'), 'utf8');
     const page = connectNavigation(original, course.id);
     await replaceDirectory(join(site, course.path), async target => {
@@ -50,8 +50,7 @@ async function syncCourses(selectedIds) {
         filter: path => relative(input, path).split(sep).every(segment =>
           !['.git', '.openai', 'export-progress'].includes(segment)),
       });
-      const output = course.id === 'linear-algebra' ? await splitLinearPage(page, target) : page;
-      await writeFile(join(target, 'index.html'), output);
+      await writeFile(join(target, 'index.html'), page);
     });
   }
   const catalog = entries.map(entry => entry.course);

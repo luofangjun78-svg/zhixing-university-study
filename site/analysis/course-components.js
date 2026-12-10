@@ -20,7 +20,7 @@
       const active = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
       return `<div class="course-outline${sidebar ? " outline-sidebar" : ""}">${chapters.map((chapter, chapterIndex) => {
         const done = chapter.lessons.filter(lesson => completed[lesson.id]).length;
-        const label = chapter.advanced ? "选学" : String(chapterIndex + 1).padStart(2, "0");
+        const label = chapter.label || (chapter.advanced ? "选学" : String(chapterIndex + 1).padStart(2, "0"));
         const isOpen = chapter === (active || chapters[0]);
         return `<details class="outline-chapter" data-outline-chapter="${html(chapter.id)}"${isOpen ? " open" : ""}>
           <summary>
@@ -34,7 +34,7 @@
             const now = current === lesson.id;
             const done = Boolean(completed[lesson.id]);
             return `<li><a class="outline-lesson${now ? " is-current" : ""}" href="${route("lesson", lesson.id)}"${now ? ' aria-current="page"' : ""}>
-              <span class="outline-number">${lesson.handout ? String(lesson.handout.number).padStart(2, "0") : chapter.advanced ? index + 1 : `${chapterIndex + 1}.${index + 1}`}</span>
+              <span class="outline-number">${lesson.outlineNumber || (lesson.handout ? String(lesson.handout.number).padStart(2, "0") : chapter.advanced ? index + 1 : `${chapterIndex + 1}.${index + 1}`)}</span>
               <span class="outline-lesson-title">${html(lesson.title)}</span>${lessonStatus(lesson, current, done)}
             </a></li>`;
           }).join("")}</ul>
@@ -62,20 +62,20 @@
           <p class="continue-kicker">${icon(resumed ? "history" : "book")}${heading}</p>
           <h1 id="continue-heading">${html(course.title)}</h1>
           ${lesson ? `<div class="continue-location">
-            <div class="continue-unit">${html(lesson.chapter.title)} <span>·</span> ${lesson.handout ? `课件 ${String(lesson.handout.number).padStart(2, "0")}` : resumed ? `第 ${lesson.index + 1} 课` : "第一课"}</div>
+            <div class="continue-unit">${html(lesson.chapter.title)} <span>·</span> ${lesson.handout ? html(lesson.handout.lessonLabel || `课件 ${String(lesson.handout.number).padStart(2, "0")}`) : resumed ? `第 ${lesson.index + 1} 课` : "第一课"}</div>
             <h2>${html(lesson.title)}</h2>
             <p>${resumed ? `<span>上次阅读</span> ${place}` : html(lesson.opening || lesson.intro)}</p>
           </div>
           ${link(resumed ? "继续学习" : "开始第一课", "lesson", lesson.id, "primary continue-button", "play")}` : `<p>${html(course.description)}</p>`}
         </div>
-        ${completeMeter(complete, total, lesson?.handout)}
+        ${completeMeter(complete, total, lesson?.handout && !course.studyPlan)}
       </section>`;
     }
 
     function lessonReader({ lesson, blocks, next, completed, relatedAction, sourceAction = "" }) {
       return `<article class="lesson-reader" aria-labelledby="lesson-title">
         <header class="lesson-header">
-          <p class="lesson-meta">${html(lesson.chapter.title)} <span>·</span> ${lesson.handout ? `课件 ${String(lesson.handout.number).padStart(2, "0")}` : `第 ${lesson.index + 1} 课`}</p>
+          <p class="lesson-meta">${html(lesson.chapter.title)} <span>·</span> ${lesson.handout ? html(lesson.handout.lessonLabel || `课件 ${String(lesson.handout.number).padStart(2, "0")}`) : `第 ${lesson.index + 1} 课`}</p>
           <h1 id="lesson-title">${html(lesson.title)}</h1>
         </header>
         ${sourceAction}

@@ -33,16 +33,22 @@
   {
     "id": "linear-algebra",
     "path": "linear-algebra",
-    "source": "../linear-algebra/dist",
+    "source": "./site/linear-algebra",
     "title": "线性代数",
     "shortTitle": "线性代数",
-    "description": "沿教材顺序学习矩阵、向量和空间几何，课内直读教材原页。",
-    "feature": "向量图 · 教材原页",
+    "description": "沿课件顺序复习方程组、矩阵与谱，再接续正交化和二次型。",
+    "feature": "课件原页 · 向量与矩阵实验",
     "theme": "violet",
-    "homeHash": "#/",
+    "homeHash": "#home",
     "oldOrigin": "https://xianxing-gongke-lab.luofangjun78.chatgpt.site",
-    "storageKey": "xianxing-course-v1",
-    "completionField": "completed",
-    "recentFields": ["recent"]
+    "storageKey": "course-progress:v1:linear-algebra",
+    "completionField": "complete",
+    "recentFields": [
+      "lastLesson",
+      "recent"
+    ],
+    "legacyStorageKeys": [
+      "xianxing-course-v1"
+    ]
   }
 ]

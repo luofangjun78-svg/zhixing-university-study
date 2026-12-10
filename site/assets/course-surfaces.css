@@ -32,7 +32,7 @@ body[data-university-course="programming"] {
   --faint: #596960;
 }
 
-body[data-university-course="analysis"] {
+body:is([data-university-course="analysis"], [data-study-layout]) {
   --course-accent: #246651;
   --course-deep: #1a5141;
   --course-tint: #e5eee4;
@@ -47,7 +47,7 @@ body[data-university-course="analysis"] {
   --faint: #586a61;
 }
 
-body[data-university-course="linear-algebra"] {
+body[data-university-course="linear-algebra"]:not([data-study-layout]) {
   --course-accent: #83571e;
   --course-deep: #674315;
   --course-tint: #f2e9d7;
@@ -209,9 +209,9 @@ body[data-university-course="programming"] :is(.reader-problem .reader-question,
 body[data-university-course="programming"] :is(.reader-section-links, .reader-section + .reader-section, .directory-group > ul) { border-color: var(--course-line); }
 
 /* Mathematical analysis: retain the existing progress diagram and math plots. */
-body[data-university-course="analysis"] .continue-location { border-inline-start-color: #bce0c582; }
-body[data-university-course="analysis"] .continue-location h2 { color: var(--course-on-dark); }
-body[data-university-course="analysis"] .continue-meter {
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-location { border-inline-start-color: #bce0c582; }
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-location h2 { color: var(--course-on-dark); }
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-meter {
   border-color: #d9f1df3d;
   border-radius: var(--course-radius);
   color: var(--course-mark);
@@ -220,51 +220,51 @@ body[data-university-course="analysis"] .continue-meter {
   box-shadow: inset 0 1px 0 #fff0e515;
 }
 
-body[data-university-course="analysis"] .continue-meter-mark circle:nth-child(2) { stroke: #719985; }
-body[data-university-course="analysis"] .continue-meter-copy { color: var(--course-on-dark); background: #193d32; }
-body[data-university-course="analysis"] :is(.continue-meter-mark strong, .continue-meter-copy strong) { color: var(--course-on-dark); }
-body[data-university-course="analysis"] .continue-meter-copy span { color: var(--course-quiet-on-dark); }
-body[data-university-course="analysis"] .progress-track span { background: var(--course-accent); transition: none; }
-body[data-university-course="analysis"] .outline-chapter-mark { background: var(--course-tint); }
-body[data-university-course="analysis"] .reader-block h2::before { background: var(--course-accent); }
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-meter-mark circle:nth-child(2) { stroke: #719985; }
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-meter-copy { color: var(--course-on-dark); background: #193d32; }
+body:is([data-university-course="analysis"], [data-study-layout]) :is(.continue-meter-mark strong, .continue-meter-copy strong) { color: var(--course-on-dark); }
+body:is([data-university-course="analysis"], [data-study-layout]) .continue-meter-copy span { color: var(--course-quiet-on-dark); }
+body:is([data-university-course="analysis"], [data-study-layout]) .progress-track span { background: var(--course-accent); transition: none; }
+body:is([data-university-course="analysis"], [data-study-layout]) .outline-chapter-mark { background: var(--course-tint); }
+body:is([data-university-course="analysis"], [data-study-layout]) .reader-block h2::before { background: var(--course-accent); }
 
 /* Linear algebra: keep the blue and teal vector key against light plotting paper. */
-body[data-university-course="linear-algebra"] .textbook-hero { grid-template-columns: .98fr 1fr; }
-body[data-university-course="linear-algebra"] .textbook-hero .eyebrow::before { background: var(--course-mark); }
-body[data-university-course="linear-algebra"] .textbook-hero .btn:not(.primary) {
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .textbook-hero { grid-template-columns: .98fr 1fr; }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .textbook-hero .eyebrow::before { background: var(--course-mark); }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .textbook-hero .btn:not(.primary) {
   background: #fff0d40b;
   border-color: #eddfbd66;
   color: var(--course-on-dark);
 }
 
-body[data-university-course="linear-algebra"] .textbook-hero .btn:not(.primary):hover { background: #fff0d422; }
-body[data-university-course="linear-algebra"] .hero-figure {
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .textbook-hero .btn:not(.primary):hover { background: #fff0d422; }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure {
   margin: 10px;
   border: 1px solid #e3d9c4;
   border-radius: 12px;
   background: #f8f4e9;
 }
 
-body[data-university-course="linear-algebra"] .hero-figure :focus-visible { outline-color: var(--course-accent); }
-body[data-university-course="linear-algebra"] .hero-figure .segment {
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure :focus-visible { outline-color: var(--course-accent); }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure .segment {
   background: #eee6d3;
   border-color: #ded0b4;
   border-radius: 11px;
   padding: 3px;
 }
 
-body[data-university-course="linear-algebra"] .hero-figure .segment button { border-radius: 8px; }
-body[data-university-course="linear-algebra"] .hero-figure .segment button[aria-pressed="true"] { background: var(--course-sheet); }
-body[data-university-course="linear-algebra"] .course-card .thumb { background: #edf1f2; }
-body[data-university-course="linear-algebra"] .lesson-nav { background: var(--course-panel); }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure .segment button { border-radius: 8px; }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure .segment button[aria-pressed="true"] { background: var(--course-sheet); }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .course-card .thumb { background: #edf1f2; }
+body[data-university-course="linear-algebra"]:not([data-study-layout]) .lesson-nav { background: var(--course-panel); }
 
 @media (max-width: 760px) {
-  body[data-university-course="linear-algebra"] .textbook-hero { grid-template-columns: minmax(0, 1fr); }
+  body[data-university-course="linear-algebra"]:not([data-study-layout]) .textbook-hero { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
   body[data-university-course] :is(.resume-card, .continue-card, .textbook-hero) { border-radius: 16px; }
-  body[data-university-course="linear-algebra"] .hero-figure { margin: 8px; border-radius: 8px; }
+  body[data-university-course="linear-algebra"]:not([data-study-layout]) .hero-figure { margin: 8px; border-radius: 8px; }
 }
 
 @media (forced-colors: active) {

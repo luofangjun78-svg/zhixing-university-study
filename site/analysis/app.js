@@ -27,16 +27,18 @@
   const { defaultId, courses } = window.COURSE_CATALOG;
   const requestedCourse = new URLSearchParams(location.search).get("course");
   const course = courses.find(item => item.id === requestedCourse) || courses.find(item => item.id === defaultId);
-  const { chapters: baseChapters, questions, legacyQuestions } = course;
+  const { chapters: baseChapters, questions, legacyQuestions, studyPlan } = course;
   const reviewChapters = course.handoutRoute?.chapters || [];
   const handouts = course.handoutRoute?.handouts || [];
   const chapters = [...reviewChapters, ...baseChapters];
-  const demos = window.MATH_DEMOS || [];
+  const demos = course.demos || window.MATH_DEMOS || [];
   const lessons = chapters.flatMap(chapter => chapter.lessons.map((lesson, index) => ({ ...lesson, chapter, index })));
   const reviewLessons = lessons.filter(lesson => lesson.handout);
   const baseLessons = lessons.filter(lesson => !lesson.handout);
-  const primaryLessons = reviewLessons.length ? reviewLessons : baseLessons;
-  const primaryChapters = reviewLessons.length ? reviewChapters : baseChapters;
+  const primaryChapters = studyPlan ? chapters.filter(chapter => !chapter.advanced) : reviewLessons.length ? reviewChapters : baseChapters;
+  const primaryLessonIds = new Set(primaryChapters.flatMap(chapter => chapter.lessons.map(lesson => lesson.id)));
+  const primaryLessons = lessons.filter(lesson => primaryLessonIds.has(lesson.id));
+  const recentLessonId = () => studyPlan ? state.lastLesson : reviewLessons.length ? state.lastHandoutLesson : state.lastLesson;
   const chapterById = new Map(chapters.map(chapter => [chapter.id, chapter]));
   const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
   const questionById = new Map([...legacyQuestions, ...questions].map(question => [question.id, question]));
@@ -51,11 +53,11 @@
   const motion = window.StudyMotion;
   const components = window.CourseComponents.create({ route, icon, html: escapeHtml, link, button });
   const handoutUI = window.HandoutComponents.create({ route, icon, html: escapeHtml, heading, tileIcon });
-  const legacyKey = course.id === "engineering-math" ? "engineering-math-studio-v1" : undefined;
+  const legacyKey = studyPlan?.legacyKey || (course.id === "engineering-math" ? "engineering-math-studio-v1" : undefined);
   const mobileLayout = window.matchMedia("(max-width: 745px)");
-  const categories = ["基础题", "计算题", "概念辨析题", "综合应用题"];
+  const categories = studyPlan?.categories || ["基础题", "计算题", "概念辨析题", "综合应用题"];
   const coreChapters = baseChapters.filter(chapter => !chapter.advanced && chapter.id !== "advanced");
-  const routeTitles = { home: "学习总览", catalog: reviewLessons.length ? "课件学习路线" : "课程目录", handouts: "课件原件", supplement: "拓展与原有课程", labs: "交互实验", practice: "章节练习", exams: "模拟考试", history: "练习记录", mistakes: "错题本" };
+  const routeTitles = { home: "学习总览", catalog: studyPlan?.catalogTitle || (reviewLessons.length ? "课件学习路线" : "课程目录"), handouts: "课件原件", supplement: studyPlan?.supplementTitle || "拓展与原有课程", labs: "交互实验", practice: "章节练习", exams: "模拟考试", history: "练习记录", mistakes: "错题本" };
   const navGroups = [
     ["课程学习", [["home", "home"], ["catalog", "book"], ...(handouts.length ? [["handouts", "file"]] : []), ["labs", "graph"]]],
     ["练习与考试", [["practice", "pencil"], ["exams", "timer"]]],
@@ -78,7 +80,8 @@
 
   function loadState() {
     try {
-      const saved = progress.load(course.id, { legacyKey });
+      const stored = progress.load(course.id, { legacyKey });
+      const saved = studyPlan?.migrateState ? studyPlan.migrateState(stored) : stored;
       if (saved && Array.isArray(saved.attempts) && saved.complete && saved.review) return { ...blankState(), ...saved };
     } catch {
       storageWorks = false;
@@ -143,9 +146,15 @@
   }
 
   function getRoute() {
-    const [name, slug, page] = location.hash.slice(1).split("/");
+    const raw = location.hash.slice(1);
+    const [name, slug, page] = (studyPlan ? raw.replace(/^\//, "") : raw).split("/");
     try {
-      return { name: name || "home", id: decodeURIComponent(slug || ""), page: Number(page || 1) };
+      const parsed = { name: name || "home", id: decodeURIComponent(slug || ""), page: Number(page || 1) };
+      if (!studyPlan || !raw.startsWith("/")) return parsed;
+      const mapped = studyPlan.legacyRoute(parsed);
+      const next = route(mapped.name, mapped.id);
+      if (next !== location.hash) history.replaceState(history.state, "", next);
+      return mapped;
     } catch {
       return { name: "missing", id: "" };
     }
@@ -215,7 +224,7 @@
       nav.innerHTML = navGroups.map(([label, links]) => `<div class="nav-group"><span class="nav-caption">${label}</span>
         ${links.map(([key, glyph]) => `<a class="nav-link${section === key ? " active" : ""}" href="${route(key)}"${section === key ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${routeTitles[key]}</span>${key === "mistakes" && missed ? `<span class="nav-count">${missed}</span>` : ""}</a>`).join("")}</div>`).join("");
     }
-    const visibleLessons = selected && !selected.handout ? baseLessons : primaryLessons;
+    const visibleLessons = studyPlan ? selected?.chapter.advanced ? baseLessons.filter(lesson => lesson.chapter.advanced) : primaryLessons : selected && !selected.handout ? baseLessons : primaryLessons;
     const complete = countComplete(visibleLessons);
     const percent = visibleLessons.length ? Math.round(100 * complete / visibleLessons.length) : 0;
     document.querySelector("#sidebar-progress").innerHTML = `
@@ -235,24 +244,29 @@
   }
 
   function catalogBlocks(current, supplementary = false) {
-    const chosen = supplementary ? baseChapters : primaryChapters;
+    const chosen = supplementary ? studyPlan ? chapters.filter(chapter => chapter.advanced) : baseChapters : primaryChapters;
     const hasRoute = chosen === reviewChapters;
-    const title = supplementary ? "拓展与原有课程" : routeTitles.catalog;
+    const title = supplementary ? routeTitles.supplement : routeTitles.catalog;
     const first = reviewLessons[0]?.handout.number;
     const last = reviewLessons.at(-1)?.handout.number;
-    const caption = supplementary ? "打开原有课时，深入学习积分方法、多元微积分和进阶专题。"
+    const caption = studyPlan ? (supplementary ? studyPlan.supplementCaption : studyPlan.catalogCaption) : supplementary ? "打开原有课时，深入学习积分方法、多元微积分和进阶专题。"
       : hasRoute ? `按课件 ${String(first).padStart(2, "0")}—${String(last).padStart(2, "0")} 的授课顺序复习。每课可先读原件重点页，再用随堂题自测。`
       : "按顺序学习，或直接选择要复习的课时。";
+    const outlineOptions = { current, completed: state.complete };
+    const outline = studyPlan && !supplementary ? [
+      ["已学内容复习", chosen.filter(chapter => chapter.handoutRoute)],
+      ["后续课程", chosen.filter(chapter => !chapter.handoutRoute)],
+    ].map(([label, group]) => `<div class="study-phase"><h3>${label}</h3>${components.chapterOutline(group, outlineOptions)}</div>`).join("") : components.chapterOutline(chosen, outlineOptions);
     const aside = `<span class="outline-summary">${chosen.length} ${hasRoute ? "个阶段" : "个章节"} · ${chosen.reduce((total, chapter) => total + chapter.lessons.length, 0)} 课</span>`;
     return `<section class="dashboard-outline" aria-labelledby="course-outline-heading">
       <div class="section-head"><div><h2 id="course-outline-heading">${title}</h2><p>${caption}</p></div>${aside}</div>
-      ${components.chapterOutline(chosen, { current, completed: state.complete })}
-      ${hasRoute ? `<p class="route-support"><a class="inline-link" href="#supplement">拓展与原有课程</a><a class="inline-link" href="#handouts">课件原件</a></p>` : ""}
+      ${outline}
+      ${(hasRoute || studyPlan && !supplementary) ? `<p class="route-support"><a class="inline-link" href="#supplement">${escapeHtml(routeTitles.supplement)}</a><a class="inline-link" href="#handouts">课件原件</a></p>` : ""}
     </section>`;
   }
 
   function home() {
-    const recent = lessonById.get(reviewLessons.length ? state.lastHandoutLesson : state.lastLesson);
+    const recent = lessonById.get(recentLessonId());
     const lesson = recent || primaryLessons[0];
     return { crumbs: [[routeTitles.home]], html: `
       ${components.continueCard({ course, lesson, resumed: Boolean(recent), reading: state.reading[lesson?.id], complete: countComplete(), total: primaryLessons.length })}
@@ -268,9 +282,10 @@
     const actions = (next ? link(chapter.handoutRoute ? "开始复习" : "进入课程", "lesson", next.id, "primary", "play") : "")
       + link("本章练习", "practice", chapter.id, "secondary", "pencil")
       + (chapter.handoutRoute ? link("课件原件", "handouts", "", "secondary", "file") : "");
-    const chapterType = chapter.handoutRoute ? `第 ${reviewChapters.indexOf(chapter) + 1} 阶段`
+    const chapterType = studyPlan ? (chapter.advanced ? "应用与进阶 · 选学" : chapter.handoutRoute ? "已学内容复习" : "后续课程") : chapter.handoutRoute ? `第 ${reviewChapters.indexOf(chapter) + 1} 阶段`
       : chapter.advanced || chapter.id === "advanced" ? "进阶选学" : `第 ${coreChapters.indexOf(chapter) + 1} 章`;
-    return { crumbs: [[routeTitles[chapter.handoutRoute ? "catalog" : "supplement"], chapter.handoutRoute ? "catalog" : "supplement"], [chapter.title]], html: `
+    const directory = studyPlan ? chapter.advanced ? "supplement" : "catalog" : chapter.handoutRoute ? "catalog" : "supplement";
+    return { crumbs: [[routeTitles[directory], directory], [chapter.title]], html: `
       ${heading(chapter.title, chapter.summary, chapterType, actions)}
       <section class="chapter-list"><div class="section-head"><h2>章节小课</h2><span class="meta-label">${countComplete(chapter.lessons)} / ${chapter.lessons.length} 已完成</span></div>
       <div class="stack">${chapter.lessons.map((lesson, index) => `<a class="list-row" href="${route("lesson", lesson.id)}">
@@ -300,7 +315,7 @@
 
   function lessonPage(lesson) {
     const chapter = lesson.chapter;
-    const sequence = lesson.handout ? reviewLessons : baseLessons;
+    const sequence = studyPlan ? chapter.advanced ? baseLessons.filter(item => item.chapter.advanced) : primaryLessons : lesson.handout ? reviewLessons : baseLessons;
     const next = sequence[sequence.indexOf(lesson) + 1];
     const demo = demoById.get(lesson.demo);
     const related = questions.filter(question => question.lesson === lesson.id);
@@ -328,7 +343,7 @@
       ["practice", '<div id="lesson-quick-exercise"></div>' + additionalExercise],
     ];
     const relatedAction = link("章节练习", "practice", chapter.id, "tertiary", "pencil");
-    const directory = lesson.handout ? "catalog" : "supplement";
+    const directory = studyPlan ? chapter.advanced ? "supplement" : "catalog" : lesson.handout ? "catalog" : "supplement";
     const sourceAction = lesson.handout ? handoutUI.lessonSources(lesson) : "";
     return { crumbs: [[routeTitles[directory], directory], [chapter.title, "chapter", chapter.id], [lesson.title]],
       html: components.lessonReader({ lesson, blocks, next, completed, relatedAction, sourceAction }),
@@ -363,7 +378,7 @@
       ${related.length ? `<div class="reader-end">${related.map(lesson => link(`课程 · ${lesson.title}`, "lesson", lesson.id, "secondary", "book")).join("")}</div>` : ""}</section>`,
       mount: () => demo.render(document.querySelector("#lab-host")) };
   }
-  const examModes = [
+  const examModes = studyPlan?.exams || [
     { id: "midterm", title: "期中模拟", minutes: 45, chapters: ["limits", "continuity", "derivatives"], selection: [[0, 2], [1, 4], [2, 3, 5]], detail: "函数与极限、连续性、一元函数微分学。" },
     { id: "final", title: "期末综合模拟", minutes: 90, chapters: ["limits", "continuity", "derivatives", "integrals", "multivariable"], selection: [[1, 5], [0, 2], [1, 5], [2, 3, 5], [0, 3, 4]], detail: "覆盖五个核心章节，包含一元和多元积分。" },
     { id: "extended", title: "进阶选学模拟", minutes: 35, chapters: ["advanced"], detail: "复习曲线积分与曲面积分、级数和常微分方程。" },
@@ -615,6 +630,10 @@
 
   function historyPage() {
     const formatter = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+    const archive = studyPlan && Array.isArray(state.results) ? state.results.filter(item => Number.isFinite(item?.when)) : [];
+    const archiveList = archive.length ? disclosure("旧版答卷记录 · " + archive.length + " 份",
+      "<ul>" + archive.map(item => "<li>" + escapeHtml(item.title || "旧版练习") + " · " +
+        escapeHtml(formatter.format(item.when)) + "</li>").join("") + "</ul>") : "";
     const rows = state.attempts.map(attempt => {
       const { points, reviewed, automatic, pending } = scoresFor(attempt);
       return `<a class="list-row" href="${route("result", attempt.id)}">${tileIcon(attempt.kind === "exam" ? "timer" : "pencil")}<div class="row-content">
@@ -622,7 +641,7 @@
         ${badge(`${automatic + reviewed} / ${points} 分${pending ? " · 待自评" : ""}`, pending ? "warn" : "good")}</a>`;
     }).join("");
     return { crumbs: [[routeTitles.history]], html: `${heading("练习记录", "查看提交过的答卷和自评结果。记录保存在当前浏览器。")}
-      ${draftNotice()}${rows ? `<div class="stack">${rows}</div>` : empty("还没有答卷", "完成并提交一次练习或考试后，记录会显示在这里。", link("开始章节练习", "practice", "", "primary"))}` };
+      ${draftNotice()}${archiveList}${rows ? `<div class="stack">${rows}</div>` : empty("还没有答卷", "完成并提交一次练习或考试后，记录会显示在这里。", link("开始章节练习", "practice", "", "primary"))}` };
   }
 
   function mistakesPage(filter) {
@@ -647,9 +666,9 @@
   function pageFor({ name, id, page }) {
     switch (name) {
       case "home": return home();
-      case "catalog": return { crumbs: [[routeTitles.catalog]], html: catalogBlocks(reviewLessons.length ? state.lastHandoutLesson : state.lastLesson) };
+      case "catalog": return { crumbs: [[routeTitles.catalog]], html: catalogBlocks(recentLessonId()) };
       case "supplement": return { crumbs: [[routeTitles.supplement]], html: catalogBlocks(state.lastLesson, true) };
-      case "handouts": return handouts.length ? handoutUI.list({ handouts, chapters: reviewChapters, completed: state.complete }) : missingPage();
+      case "handouts": return handouts.length ? handoutUI.list({ handouts, chapters: studyPlan?.materialChapters || reviewChapters, completed: state.complete }) : missingPage();
       case "handout": {
         const file = handouts.find(item => item.number === Number(id));
         return file ? handoutUI.preview(file, page) : missingPage();
@@ -658,7 +677,7 @@
       case "lesson": {
         const lesson = lessonById.get(id);
         if (!lesson) return missingPage();
-        const recentKey = lesson.handout ? "lastHandoutLesson" : "lastLesson";
+        const recentKey = lesson.handout && !studyPlan ? "lastHandoutLesson" : "lastLesson";
         if (state[recentKey] !== id) {
           state[recentKey] = id;
           save();

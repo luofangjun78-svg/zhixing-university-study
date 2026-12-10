@@ -41,8 +41,8 @@
         <figcaption>课件原页 · 第 ${sample.page} 页 · ${html(sample.label)}</figcaption>
       </figure>` : "";
       return `<aside class="lesson-handout" aria-label="对应课件">
-        <div class="lesson-handout-head">${tileIcon("file")}<div><span>课件 ${numberLabel(handout.number)}</span><strong>${html(handout.filename)}</strong></div>
-        ${pageLink(handout, 1, "查看原件", "button secondary compact")}</div>
+        <div class="lesson-handout-head">${tileIcon("file")}<div><span>${html(handout.lessonLabel || `课件 ${numberLabel(handout.number)}`)}</span><strong>${html(handout.filename)}</strong></div>
+        ${pageLink(handout, lesson.sourcePageStart || 1, "查看原件", "button secondary compact")}</div>
         ${preview}
         ${shown.length ? `<div class="source-links">${shown.map(linkForSource).join("")}</div>` : ""}
         ${remaining.length ? `<details class="source-more"><summary>更多参考页</summary><div class="source-links">${remaining.map(linkForSource).join("")}</div></details>` : ""}</aside>`;
@@ -106,13 +106,14 @@
         : '<button type="button" class="button primary compact" disabled>下一页</button>';
       const original = originalUrl(handout);
       const source = handout.sources.find(item => item.page === page);
+      const relatedLesson = handout.lessonPages?.findLast(item => item.page <= page)?.id || handout.lessonId;
       return { crumbs: [["课件原件", "handouts"], [`课件 ${numberLabel(handout.number)}`]], html: `
         <div class="material-view">
           ${heading(handout.title, handout.filename, `课件 ${numberLabel(handout.number)} · ${handout.pages} 页`)}
           <div class="actions material-original-actions">
             <a class="button secondary compact" href="${original}" target="_blank" rel="noopener">${icon("file")}打开 PDF 原件</a>
             <a class="button secondary compact" href="${original}" download="${html(handout.filename)}">${icon("download")}下载原件</a>
-            ${handout.lessonId ? `<a class="button tertiary compact" href="${route("lesson", handout.lessonId)}">${icon("book")}返回对应复习</a>` : ""}
+            ${relatedLesson ? `<a class="button tertiary compact" href="${route("lesson", relatedLesson)}">${icon("book")}返回对应复习</a>` : ""}
           </div>
           <div class="material-view-layout">
             <section class="material-preview" aria-label="课件逐页预览">

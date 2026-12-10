@@ -51,5 +51,5 @@
     });
   }
 
-  window.UniversityStudy.registerAdapter("analysis", { capture, restore });
+  window.UniversityStudy.registerAdapter(document.body.dataset.universityCourse, { capture, restore });
 })();

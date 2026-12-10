@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](https://luofangjun78-svg.github.io/zhixing-university-study/programming/#home) |
 | 工科数学分析 | 20 个主线课件课时，从数列极限到积分计算与可积条件，另有原有专题课程。包含割线与黎曼和演示、逐页课件、讲稿播放器和练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
-| 线性代数 | 按教材组织为 9 章、40 节，包含 51 个主线课时及选学课时。可以读教材原页、做向量实验和参加模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#/) |
+| 线性代数 | 以课件 01—05 为已学复习，接续正交化与二次型，并提供应用选学、原页阅读、图形实验及模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#home) |
 
 ## 学习进度
 
@@ -28,7 +28,7 @@ site/
 ├── assets/          共享导航、课程目录、进度与样式
 ├── programming/    程序设计页面、运行器和课件
 ├── analysis/       数学分析页面、演示和课件
-└── linear-algebra/  线性代数课节、练习、实验和教材原页
+└── linear-algebra/  线性代数课节、练习、实验和课件原页
 .github/workflows/  GitHub Pages 发布配置
 courses.json        课程入口与进度格式的注册表
 scripts/            本地服务、原项目同步和旧站进度导出
@@ -42,9 +42,9 @@ build.mjs           复制可部署网站的入口
 - 推送到 `main` 后，GitHub Actions 自动发布 `site/` 到 GitHub Pages。
 - 本地开发使用 Node.js 20 或更高版本。运行 `npm start` 后打开 [本地预览](http://127.0.0.1:8080/)，无需安装 npm 依赖。
 - `npm run build` 将 `site/` 复制到部署目录 `dist/`。单独克隆本仓库即可构建。
-- 如果维护着三个原课程项目，可以在它们与本仓库同级时运行 `npm run sync:courses`，按 [courses.json](courses.json) 同步课程和目录。此命令会替换相应课程目录的现有快照。
+- 如果维护着三个原课程项目，可以在它们与本仓库同级时运行 `npm run sync:courses`，按 [courses.json](courses.json) 同步课程和目录。此命令会替换相应课程目录的现有快照。线性代数直接维护在 `site/linear-algebra/`，同步时从该目录读取课程清单。
 - 新增课程时，在 [courses.json](courses.json) 注册课程，并补充 `site/assets/` 的续学适配器及 `scripts/metadata/` 的课程目录读取模块。
 
 ## 资料来源
 
-各课程内容沿用原项目的资料和署名。线性代数保留《线性代数与几何（第 2 版）》原页，数学分析保留课件 PDF 和预览，程序设计保留课件图。KaTeX 与 JSCPP 的许可证说明随依赖一起存放在各自课程的 `vendor/` 目录。
+各课程内容沿用原项目的资料和署名。线性代数的已学内容采用《线性代数课件 01—05》，数学分析保留课件 PDF 和预览，程序设计保留课件图。KaTeX 与 JSCPP 的许可证说明随依赖一起存放在各自课程的 `vendor/` 目录。

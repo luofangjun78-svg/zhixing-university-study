@@ -18,9 +18,9 @@
       optional: ["draft"],
     },
     "linear-algebra": {
-      maps: ["completed", "bookmarks", "wrong", "sessions"],
-      lists: ["results"],
-      optional: [],
+      maps: ["completed", "bookmarks", "wrong", "sessions", "complete", "review", "reading", "quickAnswers"],
+      lists: ["results", "attempts"],
+      optional: ["draft"],
     },
   };
 
@@ -28,7 +28,10 @@
   const own = (value, field) => Object.prototype.hasOwnProperty.call(value, field);
   const courses = () => Array.isArray(window.UNIVERSITY_COURSES) ? window.UNIVERSITY_COURSES : [];
   const registered = course => courses().find(item => item.id === (typeof course === "string" ? course : course?.id));
-  const findLesson = (course, id) => course.lessons.find(lesson => lesson.id === id);
+  const findLesson = (course, id) => {
+    const canonical = typeof id === "string" && own(course.lessonAliases || {}, id) ? course.lessonAliases[id] : id;
+    return course.lessons.find(lesson => lesson.id === canonical);
+  };
   const text = (value, limit = 160) => typeof value === "string" ? value.trim().slice(0, limit) : "";
   const fieldShape = course => shapes[course.id] || { maps: [course.completionField], lists: [], optional: [] };
 
@@ -41,10 +44,14 @@
     }
   }
 
+  function adaptState(course, state) {
+    return course.lessonAliases && window.LinearStudyProgress ? window.LinearStudyProgress.migrate(state) : state;
+  }
+
   function readState(course) {
     for (const key of [course.storageKey, ...(course.legacyStorageKeys || [])]) {
       const state = read(key);
-      if (state) return state;
+      if (state) return adaptState(course, state);
     }
     return null;
   }
@@ -72,10 +79,11 @@
     const lesson = findLesson(course, record.lessonId);
     if (!lesson) return null;
 
-    const sectionId = text(record.sectionId, 100);
+    const sameLesson = record.lessonId === lesson.id;
+    const sectionId = sameLesson ? text(record.sectionId, 100) : "";
     const siteSection = course.sections?.[sectionId];
     const bookSection = course.sections?.[lesson.id];
-    const sectionTitle = text(record.sectionTitle)
+    const sectionTitle = (sameLesson ? text(record.sectionTitle) : "")
       || (typeof siteSection === "string" ? siteSection : bookSection?.title)
       || "";
     const output = {
@@ -89,7 +97,7 @@
     };
     for (const field of ["scrollY", "offset", "sectionOffset", "width", "page", "at"]) {
       const v = record[field];
-      if (Number.isFinite(v)) output[field] = v;
+      if ((sameLesson || field === "at") && Number.isFinite(v)) output[field] = v;
     }
     if (!(output.at > 0 && output.at <= 8_640_000_000_000_000)) delete output.at;
     if (output.scrollY < 0) delete output.scrollY;
@@ -174,9 +182,9 @@
       Array.isArray(value.questionIds) && value.questionIds.every(id => typeof id === "string");
   }
 
-  function validHistoryRecord(course, value) {
+  function validHistoryRecord(course, value, field) {
     if (!isRecord(value) || typeof value.id !== "string") return false;
-    if (course.id === "analysis") return validAnalysisRun(value) && Number.isFinite(value.submitted);
+    if (course.id === "analysis" || course.id === "linear-algebra" && field === "attempts") return validAnalysisRun(value) && Number.isFinite(value.submitted);
     if (course.id === "programming") return hasAnswers(value) && typeof value.paperId === "string" && Number.isFinite(value.submittedAt);
     if (course.id === "linear-algebra") {
       return typeof value.setId === "string" && Number.isFinite(value.when) &&
@@ -201,17 +209,17 @@
     }
 
     if (maps.some(field => own(state, field) && !isRecord(state[field])) ||
-        lists.some(field => own(state, field) && (!Array.isArray(state[field]) || !state[field].every(item => validHistoryRecord(course, item)))) ||
+        lists.some(field => own(state, field) && (!Array.isArray(state[field]) || !state[field].every(item => validHistoryRecord(course, item, field)))) ||
         optional.some(field => own(state, field) && state[field] !== null && !isRecord(state[field]))) {
       throw new Error(course.title + "的进度或答卷格式有误。");
     }
     if ((state.sessions && Object.values(state.sessions).some(session => !hasAnswers(session) || !Number.isInteger(session.index) || session.index < 0)) ||
-        (course.id === "analysis" && state.draft != null && !validAnalysisRun(state.draft)) ||
+        ((course.id === "analysis" || course.id === "linear-algebra") && state.draft != null && !validAnalysisRun(state.draft)) ||
         (course.id === "programming" && state.reading && Object.values(state.reading).some(reading =>
           !isRecord(reading) || !own(course.sections || {}, reading.sectionId)))) {
       throw new Error(course.title + "的答题草稿或阅读位置格式有误。");
     }
-    return { ...emptyNative(course), ...state };
+    return adaptState(course, { ...emptyNative(course), ...state });
   }
 
   function importEntries(payload) {
@@ -280,7 +288,7 @@
     for (const field of course.recentFields || []) {
       const preferred = importedIsLater ? incoming[field] : current[field];
       const fallback = importedIsLater ? current[field] : incoming[field];
-      merged[field] = findLesson(course, preferred) ? preferred : findLesson(course, fallback) ? fallback : null;
+      merged[field] = findLesson(course, preferred)?.id || findLesson(course, fallback)?.id || null;
     }
     if (course.id === "programming") {
       const submitted = new Set(merged.attempts.map(attempt => attempt.id));
@@ -288,7 +296,7 @@
         if (submitted.has(session.id)) delete merged.sessions[key];
       }
     }
-    if (course.id === "analysis" && merged.draft && merged.attempts.some(attempt => attempt.id === merged.draft.id)) {
+    if ((course.id === "analysis" || course.id === "linear-algebra") && merged.draft && merged.attempts.some(attempt => attempt.id === merged.draft.id)) {
       merged.draft = null;
     }
     return merged;
