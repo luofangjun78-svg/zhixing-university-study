@@ -11,7 +11,7 @@
 | 课程 | 内容与功能 | 在线入口 |
 | --- | --- | --- |
 | 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](https://luofangjun78-svg.github.io/zhixing-university-study/programming/#home) |
-| 工科数学分析 | 20 个主线课件课时，从数列极限到积分计算与可积条件，另有原有专题课程。包含割线与黎曼和演示、逐页课件、讲稿播放器和练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
+| 工科数学分析 | 21 个主线课时，从数列极限到变上限积分与无穷限广义积分。可翻阅课件原页、观看割线与积分演示、听讲稿和完成练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
 | 线性代数 | 以课件 01—05 为已学复习，接续正交化与二次型，并提供应用选学、原页阅读、图形实验及模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#home) |
 
 ## 学习进度

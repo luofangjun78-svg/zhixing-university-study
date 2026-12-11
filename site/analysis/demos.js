@@ -367,6 +367,48 @@
     });
   }
 
+  function integralTail(root) {
+    const chart = frame(.75, 12.4, -.06, 1.12, {
+      xLabel: 't', yLabel: 'f(t)', xTicks: [1, 2, 4, 6, 8, 10, 12],
+      yTicks: [0, .25, .5, .75, 1]
+    });
+    mount(root, {
+      instruction: '拖动蓝点改变上限 R，观察从 1 到 R 的阴影面积。把指数 p 调到 1 的两侧，比较面积随 R 增大时的极限。',
+      charts: [{name: '幂函数曲线与从 1 到 R 的积分面积', caption: 'f(t) = 1 / tᵖ，阴影面积为 F(R)', drag: {key: 'limit', plot: chart}}],
+      controls: [
+        slider('limit', '积分上限 R', 1, 12, .1, 4),
+        slider('power', '指数 p', .5, 2, .05, 2)
+      ],
+      update({limit, power}) {
+        const fn = t => t ** (-power);
+        const area = power === 1 ? Math.log(limit) : Math.expm1((1 - power) * Math.log(limit)) / (1 - power);
+        const edge = Array.from({length: 161}, (_, index) => {
+          const t = 1 + (limit - 1) * index / 160;
+          return [chart.x(t), chart.y(fn(t))];
+        });
+        const region = polygon([[chart.x(1), chart.y(0)], ...edge, [chart.x(limit), chart.y(0)]], '#d5e3ff');
+        const curve = chart.path(fn, 1, 12, palette.blue)
+          + chart.line(limit, 0, limit, fn(limit), palette.teal, {dash: '4 3'})
+          + chart.dot(limit, fn(limit), palette.blue, {radius: 6});
+        const formula = power === 1 ? 'F(R) = ln R' : 'F(R) = (R<sup>1−p</sup> − 1) / (1 − p)';
+        const reason = power > 1
+          ? 'p 大于 1，R<sup>1−p</sup> 趋于 0。尾部面积还剩 ' + format(limit ** (1 - power) / (power - 1), 5) + '。'
+          : power === 1
+            ? 'p 等于 1，ln R 会无限增大。即使曲线越来越贴近横轴，累积面积依然发散。'
+            : 'p 小于 1，幂指数 1 − p 为正，累积面积随 R 增长而趋于正无穷。';
+        return {
+          plots: [chart.draw(curve, '', region)],
+          values: [
+            ['当前面积 F(R)', format(area, 5)],
+            ['面积变化率 F′(R)', format(fn(limit), 5)],
+            ['当 R 趋于正无穷', power > 1 ? '收敛到 ' + format(1 / (power - 1), 5) : '发散到 +∞']
+          ],
+          note: '由变上限积分求导公式，F′(R) = 1 / R<sup>p</sup>。计算可得 ' + formula + '。' + reason
+        };
+      }
+    });
+  }
+
   function gradient(root) {
     const width = 370;
     const height = 290;
@@ -509,6 +551,7 @@
     {id: 'secant', title: '从割线到切线', description: '改变动点位置，比较差商与导数。', render: secant},
     {id: 'derivative', title: '导数与单调性', description: '在同一坐标系中查看函数与导函数。', render: derivative},
     {id: 'riemann', title: '黎曼和与定积分', description: '比较左端点、中点和右端点的矩形逼近。', render: riemann},
+    {id: 'integral-tail', title: '变上限积分与 p 积分', description: '拖动上限观察面积变化，比较不同指数下的收敛与发散。', render: integralTail},
     {id: 'gradient', title: '曲面、等高线与梯度', description: '改变曲面形状，观察梯度如何指出升得最快的方向。', render: gradient},
     {id: 'double-integral', title: '二重积分换序', description: '用两种方向切分同一个可变三角形。', render: doubleIntegral}
   ];
