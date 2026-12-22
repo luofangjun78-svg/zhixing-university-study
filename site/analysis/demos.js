@@ -409,6 +409,131 @@
     });
   }
 
+  function integralEndpoints(root) {
+    mount(root, {
+      instruction: '同一条曲线 x⁻ᵖ，分别从 1 向左、向右累加。增大 R 让左端靠近 0，右端走向无穷，再把 p 调到 1 的两侧。',
+      charts: [
+        {name: '零点一侧的幂函数瑕积分', caption: '零点附近 · 从 1/R 到 1', width: 340, height: 250},
+        {name: '无穷远一侧的幂函数积分', caption: '无穷远处 · 从 1 到 R', width: 340, height: 250}
+      ],
+      controls: [slider('limit', '截断参数 R', 1, 10, .1, 4), slider('power', '指数 p', .5, 2, .05, 2)],
+      update({limit, power}) {
+        const fn = x => x ** (-power);
+        const near = 1 / limit;
+        const peak = Math.ceil(fn(near));
+        const size = {width: 340, height: 250, left: 43, bottom: 34};
+        const left = frame(0, 1.06, 0, peak * 1.1, {...size, xTicks: [0, .5, 1], yTicks: [0, peak / 2, peak]});
+        const right = frame(.6, 10.4, 0, 1.1, {...size, xTicks: [1, 4, 7, 10], yTicks: [0, .5, 1]});
+        const draw = (plot, a, b, end, color, shade) => {
+          const points = Array.from({length: 121}, (_, i) => {
+            const x = a * Math.pow(b / a, i / 120);
+            return [plot.x(x), plot.y(fn(x))];
+          });
+          const area = polygon([[plot.x(a), plot.y(0)], ...points, [plot.x(b), plot.y(0)]], shade);
+          const curve = polyline(points, color) + plot.line(end, 0, end, fn(end), color, {dash: '4 3'})
+            + plot.dot(end, fn(end), color);
+          return plot.draw(curve, '', area);
+        };
+        const integral = exponent => exponent === 0 ? Math.log(limit) : Math.expm1(exponent * Math.log(limit)) / exponent;
+        const result = exponent => exponent < 0 ? '收敛到 ' + format(-1 / exponent, 5) : '发散到 +∞';
+        const formula = power === 1
+          ? 'p = 1 时，两段面积都等于 ln R，均发散。'
+          : '左侧面积为 (R<sup>p−1</sup> − 1)/(p − 1)，右侧为 (R<sup>1−p</sup> − 1)/(1 − p)。'
+            + (power < 1 ? '此时 p 小于 1，只有零点附近的积分收敛。' : '此时 p 大于 1，只有无穷远处的积分收敛。');
+        return {
+          plots: [draw(left, near, 1, near, palette.teal, '#c7eee9'), draw(right, 1, limit, limit, palette.blue, '#d5e3ff')],
+          values: [
+            ['左侧面积', format(integral(power - 1), 5)], ['左侧极限', result(power - 1)],
+            ['右侧面积', format(integral(1 - power), 5)], ['右侧极限', result(1 - power)]
+          ],
+          note: formula + ' 左图的纵轴随高度调整，请按读数比较面积。'
+        };
+      }
+    });
+  }
+
+  function revolution(root) {
+    const size = {width: 340, height: 305};
+    const ticks = [0, 1, 2, 3, 4];
+    const plot = frame(-.15, 4.25, -.15, 4.25, {...size, left: 45, right: 45, bottom: 30, xTicks: ticks, yTicks: ticks});
+    const height = x => x * (4 - x);
+    const area = Array.from({length: 121}, (_, i) => [plot.x(i / 30), plot.y(height(i / 30))]);
+    const region = polygon(area, '#e9f1ff');
+    const boundary = plot.path(height, 0, 4, palette.blue);
+    mount(root, {
+      instruction: '例 8 的抛物线 y = 4x − x² 绕纵轴旋转。切换竖条和横条，观察高亮小条旋转后的形状。增加分割数，比较中点近似与精确体积。',
+      charts: [
+        {name: '抛物线下的分割和高亮小条', caption: '平面区域与分割', ...size},
+        {name: '高亮小条旋转形成的圆柱壳或圆环', caption: '取小条中点近似', ...size}
+      ],
+      controls: [
+        choice('cut', '切分方式', [['shell', '竖切 · 圆柱壳'], ['washer', '横切 · 圆环']], 'shell'),
+        slider('n', '分割数 n', 2, 64, 1, 8),
+        slider('where', '选取位置（%）', 0, 100, 1, 40)
+      ],
+      update({cut, n, where}) {
+        const shell = cut === 'shell';
+        const step = 4 / n;
+        const selected = Math.min(n - 1, Math.floor(n * where / 100));
+        let sum = 0;
+        let slices = '';
+        let detail = '';
+        let dimensions = '';
+        let term = 0;
+        for (let i = 0; i < n; i++) {
+          const a = i * step;
+          const mid = a + step / 2;
+          const h = height(mid);
+          const r = 2 - Math.sqrt(4 - mid);
+          const R = 4 - r;
+          const volume = Math.PI * step * (shell ? 2 * mid * h : R ** 2 - r ** 2);
+          sum += volume;
+          const selectedSlice = i === selected;
+          const fill = selectedSlice ? '#f9c18b' : '#cde4ff';
+          const outline = {stroke: selectedSlice ? palette.amber : '#90b5e3', opacity: selectedSlice ? 1 : .75};
+          slices += shell ? plot.rect(a, 0, a + step, h, fill, outline) : plot.rect(r, a, R, a + step, fill, outline);
+          if (!selectedSlice) continue;
+          term = volume;
+          if (shell) {
+            const outer = (a + step) * 30;
+            const inner = a * 30;
+            const base = 215;
+            const top = base - h * 38;
+            const ellipse = (y, radius, fill) => `<ellipse cx="170" cy="${y}" rx="${radius}" ry="${radius * .29}" fill="${fill}" stroke="${palette.amber}" stroke-width="1.6"/>`;
+            detail = line(170, 10, 170, 255, palette.axis, {dash: '4 4'})
+              + ellipse(base, outer, '#f7b67c')
+              + rect(170 - outer, top, 2 * outer, base - top, '#f7b67c')
+              + line(170 - outer, top, 170 - outer, base, palette.amber)
+              + line(170 + outer, top, 170 + outer, base, palette.amber)
+              + ellipse(top, outer, '#ffe1bd')
+              + (inner > 0 ? ellipse(top, inner, '#fff') : '')
+              + line(170, top, 170 + mid * 30, top, palette.teal)
+              + label(170, 278, '半径 ' + format(mid) + ' · 高 ' + format(h), palette.ink, {align: 'middle', size: 16});
+            dimensions = '壳的中线半径 x = ' + format(mid, 4) + '，高度 h = ' + format(h, 4) + '。按 2πxh Δx 累加。';
+          } else {
+            const disk = (radius, fill) => `<circle cx="170" cy="135" r="${radius * 30}" fill="${fill}" stroke="${palette.amber}" stroke-width="1.6"/>`;
+            detail = disk(R, '#f9c18b') + disk(r, '#fff')
+              + line(170, 135, 170 + R * 30, 135, palette.teal)
+              + line(170, 135, 170, 135 - r * 30, palette.blue)
+              + dot(170, 135, palette.ink, {radius: 3})
+              + label(170, 278, '外半径 ' + format(R) + ' · 内半径 ' + format(r), palette.ink, {align: 'middle', size: 16});
+            dimensions = '在 y = ' + format(mid, 4) + ' 处取外半径 R = ' + format(R, 4) + '、内半径 r = ' + format(r, 4) + '。按 π(R² − r²) Δy 累加。';
+          }
+        }
+        const exact = 128 * Math.PI / 3;
+        return {
+          plots: [plot.draw(slices + boundary, '', region), detail],
+          values: [
+            ['第 ' + (selected + 1) + ' 条的近似体积', format(term, 5)],
+            ['中点和', format(sum, 5)], ['精确体积 128π/3', '≈ ' + format(exact, 5)],
+            ['绝对误差', format(Math.abs(sum - exact), 5)]
+          ],
+          note: dimensions + ' 每条厚度为 4/' + n + '。' + (shell ? '积分为 2π∫₀⁴ x(4x − x²) dx。' : '积分为 8π∫₀⁴ √(4 − y) dy。')
+        };
+      }
+    });
+  }
+
   function gradient(root) {
     const width = 370;
     const height = 290;
@@ -552,6 +677,8 @@
     {id: 'derivative', title: '导数与单调性', description: '在同一坐标系中查看函数与导函数。', render: derivative},
     {id: 'riemann', title: '黎曼和与定积分', description: '比较左端点、中点和右端点的矩形逼近。', render: riemann},
     {id: 'integral-tail', title: '变上限积分与 p 积分', description: '拖动上限观察面积变化，比较不同指数下的收敛与发散。', render: integralTail},
+    {id: 'integral-endpoints', title: '同一个幂函数，两种端点', description: '改变指数与截断位置，对照零点附近和无穷远处的收敛条件。', render: integralEndpoints},
+    {id: 'revolution', title: '圆柱壳法与圆环法', description: '切换切片方向，对照同一旋转体的两种体积算法。', render: revolution},
     {id: 'gradient', title: '曲面、等高线与梯度', description: '改变曲面形状，观察梯度如何指出升得最快的方向。', render: gradient},
     {id: 'double-integral', title: '二重积分换序', description: '用两种方向切分同一个可变三角形。', render: doubleIntegral}
   ];

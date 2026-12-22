@@ -381,6 +381,20 @@ window.UNIVERSITY_COURSES = [
         "required": true
       },
       {
+        "id": "handout-22",
+        "title": "广义积分",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-22",
+        "required": true
+      },
+      {
+        "id": "handout-23",
+        "title": "定积分的应用",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-23",
+        "required": true
+      },
+      {
         "id": "function-domain",
         "title": "定义域、值域、复合与反函数",
         "chapter": "函数与极限",

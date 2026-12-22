@@ -55,7 +55,7 @@
   const handoutUI = window.HandoutComponents.create({ route, icon, html: escapeHtml, heading, tileIcon });
   const legacyKey = studyPlan?.legacyKey || (course.id === "engineering-math" ? "engineering-math-studio-v1" : undefined);
   const mobileLayout = window.matchMedia("(max-width: 745px)");
-  const categories = studyPlan?.categories || ["基础题", "计算题", "概念辨析题", "综合应用题"];
+  const categories = studyPlan?.categories || ["基础题", "计算题", "概念辨析题", "证明题", "综合应用题"];
   const coreChapters = baseChapters.filter(chapter => !chapter.advanced && chapter.id !== "advanced");
   const routeTitles = { home: "学习总览", catalog: studyPlan?.catalogTitle || (reviewLessons.length ? "课件学习路线" : "课程目录"), handouts: "课件原件", supplement: studyPlan?.supplementTitle || "拓展与原有课程", labs: "交互实验", practice: "章节练习", exams: "模拟考试", history: "练习记录", mistakes: "错题本" };
   const navGroups = [

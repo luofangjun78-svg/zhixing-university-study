@@ -12,6 +12,7 @@ const scripts = [
   "handout-lessons-d.js",
   "handout-lessons-e.js",
   "handout-lessons-f.js",
+  "handout-lessons-g.js",
   "handout-course.js",
   "course.js",
   "course-components.js",
@@ -22,7 +23,7 @@ export async function readMetadata(distPath) {
     try {
       return await readFile(join(distPath, filename), "utf8");
     } catch (error) {
-      if (["handout-lessons-d.js", "handout-lessons-e.js", "handout-lessons-f.js"].includes(filename) && error.code === "ENOENT") return "";
+      if (["handout-lessons-d.js", "handout-lessons-e.js", "handout-lessons-f.js", "handout-lessons-g.js"].includes(filename) && error.code === "ENOENT") return "";
       throw error;
     }
   }));
