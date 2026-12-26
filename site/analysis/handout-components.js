@@ -36,7 +36,7 @@
       const remaining = handout.sources.filter(source => !shown.includes(source));
       const sample = handout.sources.find(source => source.page === lesson.featuredPage);
       const size = sample && handout.dimensions[sample.page - 1];
-      const pageKind = edition ? "含笔记版" : "课件原页";
+      const pageKind = edition ? "含笔记版" : handout.privacyNote ? "课件公开版" : "课件原页";
       const preview = size ? `<figure class="lesson-source-preview">
         <a href="${pageUrl(handout.number, sample.page)}" aria-label="在阅读器中打开课件第 ${sample.page} 页">
           <img src="${imageUrl(handout, sample.page)}" width="${size[0]}" height="${size[1]}" loading="lazy" alt="${html(handout.title)}${pageKind}，第 ${sample.page} 页 · ${html(sample.label)}"></a>
@@ -44,34 +44,35 @@
       </figure>` : "";
       return `<aside class="lesson-handout" aria-label="对应课件">
         <div class="lesson-handout-head">${tileIcon("file")}<div><span>${html(handout.lessonLabel || `课件 ${numberLabel(handout.number)}`)}</span><strong>${html(edition?.filename || handout.filename)}</strong></div>
-        ${pageLink(handout, lesson.sourcePageStart || 1, edition ? "查看含笔记版" : "查看原件", "button secondary compact")}</div>
+        ${pageLink(handout, lesson.sourcePageStart || 1, edition ? "查看含笔记版" : handout.privacyNote ? "查看公开版" : "查看原件", "button secondary compact")}</div>
         ${preview}
         ${shown.length ? `<div class="source-links">${shown.map(linkForSource).join("")}</div>` : ""}
         ${remaining.length ? `<details class="source-more"><summary>更多参考页</summary><div class="source-links">${remaining.map(linkForSource).join("")}</div></details>` : ""}</aside>`;
     }
 
-    function list({ handouts, chapters, completed }) {
+    function list({ handouts, chapters, completed, hint }) {
       const pageCount = handouts.reduce((sum, handout) => sum + handout.pages, 0);
       const groups = chapters.map(chapter => {
         const files = handouts.filter(handout => handout.unit === chapter.id);
         return `<section class="material-group"><h2>${html(chapter.title)}</h2><div class="material-grid">
           ${files.map(handout => {
-            const keywords = [handout.number, handout.filename, handout.title, handout.sourceSummary, ...handout.keyTopics].join(" ");
+            const keywords = [handout.number, handout.filename, handout.title, handout.sourceSummary, ...handout.keyTopics, ...(handout.searchTopics || [])].join(" ");
             return `<article class="panel material-card" data-keywords="${html(keywords)}">
-              <div class="material-card-head">${tileIcon("file")}<div><div class="material-meta">课件 ${numberLabel(handout.number)} · PDF · ${handout.pages} 页${completed[handout.lessonId] ? " · 已复习" : ""}</div>
+              <div class="material-card-head">${tileIcon("file")}<div><div class="material-meta">课件 ${numberLabel(handout.number)} · PDF · ${handout.pages} 页${handout.trackLessons ? ` · 已学 ${handout.lessonPages.filter(l => completed[l.id]).length}/${handout.lessonPages.length} 课` : completed[handout.lessonId] ? " · 已复习" : ""}</div>
               <h3>${html(handout.title)}</h3></div></div>
               <p class="material-filename">${html(handout.edition?.filename || handout.filename)}</p>
+              ${handout.privacyNote ? `<p class="material-meta">${html(handout.privacyNote)}</p>` : ""}
               ${handout.sourceSummary ? `<p class="material-desc">${html(handout.sourceSummary)}</p>` : ""}
               ${handout.keyTopics.length ? `<div class="material-tags">${handout.keyTopics.map(topic => `<span>${html(topic)}</span>`).join("")}</div>` : ""}
-              <div class="actions material-actions">${pageLink(handout, 1, handout.edition ? "查看含笔记版" : "查看原件", "button primary compact")}
+              <div class="actions material-actions">${pageLink(handout, 1, handout.edition ? "查看含笔记版" : handout.privacyNote ? "查看公开版" : "查看原件", "button primary compact")}
               ${handout.edition ? pageLink(handout, handout.edition.insertedPage, "补充笔记", "button secondary compact") : ""}
-              ${handout.lessonId ? `<a class="button secondary compact" href="${route("lesson", handout.lessonId)}">对应复习</a>` : ""}</div>
+              ${handout.lessonId ? `<a class="button secondary compact" href="${route("lesson", handout.lessonId)}">${handout.trackLessons ? "进入本章" : "对应复习"}</a>` : ""}</div>
             </article>`;
           }).join("")}</div></section>`;
       }).join("");
       return { crumbs: [["课件原件"]], html: `<div class="material-index">
         ${heading("课件原件", "按授课顺序浏览，可在网站内逐页查看，也可打开或下载 PDF 文件。")}
-        <div class="material-filter"><label class="field">搜索课件或知识点<input type="search" id="material-search" placeholder="例如：等价无穷小" autocomplete="off"></label>
+        <div class="material-filter"><label class="field">搜索课件或知识点<input type="search" id="material-search" placeholder="${html(hint || "例如：等价无穷小")}" autocomplete="off"></label>
         <span id="material-count" class="material-meta" aria-live="polite">${handouts.length} 份课件 · ${pageCount} 页</span></div>
         ${groups}<p class="empty" id="material-empty" hidden>没有找到匹配的课件，试试主题或文件名。</p></div>`,
         mount: () => {
@@ -116,13 +117,13 @@
       const relatedLesson = handout.lessonPages?.findLast(item => item.page <= page)?.id || handout.lessonId;
       return { crumbs: [["课件原件", "handouts"], [`课件 ${numberLabel(handout.number)}`]], html: `
         <div class="material-view">
-          ${heading(handout.title, edition?.filename || handout.filename, `课件 ${numberLabel(handout.number)} · ${handout.pages} 页`)}
+          ${heading(handout.title, (edition?.filename || handout.filename) + (handout.privacyNote ? " · " + handout.privacyNote : ""), `课件 ${numberLabel(handout.number)} · ${handout.pages} 页`)}
           <div class="actions material-original-actions">
             ${edition ? `<a class="button primary compact" href="${readingUrl}#page=${page}" target="_blank" rel="noopener">${icon("file")}打开含笔记版</a>
             <a class="button secondary compact" href="${readingUrl}" download="${html(edition.filename)}">${icon("download")}下载含笔记版</a>` : ""}
-            <a class="button secondary compact" href="${original}${edition ? `#page=${originalPage}` : ""}" target="_blank" rel="noopener">${icon("file")}打开 PDF 原件</a>
-            <a class="button secondary compact" href="${original}" download="${html(handout.filename)}">${icon("download")}下载原件</a>
-            ${relatedLesson ? `<a class="button tertiary compact" href="${route("lesson", relatedLesson)}">${icon("book")}返回对应复习</a>` : ""}
+            <a class="button secondary compact" href="${original}${edition || handout.trackLessons ? `#page=${originalPage}` : ""}" target="_blank" rel="noopener">${icon("file")}${handout.privacyNote ? "打开公开版 PDF" : "打开 PDF 原件"}</a>
+            <a class="button secondary compact" href="${original}" download="${html(handout.filename)}">${icon("download")}${handout.privacyNote ? "下载公开版" : "下载原件"}</a>
+            ${relatedLesson ? `<a class="button tertiary compact" href="${route("lesson", relatedLesson)}">${icon("book")}${handout.trackLessons ? "返回对应课时" : "返回对应复习"}</a>` : ""}
           </div>
           <div class="material-view-layout">
             <section class="material-preview" aria-label="课件逐页预览">

@@ -35,7 +35,8 @@ async function syncCourses(selectedIds) {
     if (!metadata.lessons.length || new Set(metadata.lessons.map(lesson => lesson.id)).size !== metadata.lessons.length) {
       throw new Error('Invalid lesson catalogue: ' + course.title);
     }
-    await access(join(site, 'assets', course.id + '-course.js'));
+    // Built-in course pages load their own navigation adapter.
+    if (input !== join(site, course.path)) await access(join(site, 'assets', course.id + '-course.js'));
     return { course: { ...course, ...metadata }, input };
   }));
 

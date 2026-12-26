@@ -1,4 +1,4 @@
-import { access, cp, mkdir } from 'node:fs/promises';
+import { access, cp, mkdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replaceDirectory } from './scripts/replace-directory.mjs';
@@ -14,7 +14,8 @@ if (option === '--old-export') {
   }
   const site = join(root, 'site');
   const output = option === '--preview' ? resolve(root, '../tmp/university-study-preview') : join(root, 'dist');
-  await Promise.all(['index.html', 'assets/catalog.js', 'programming/index.html', 'analysis/index.html', 'linear-algebra/index.html']
+  const courses = JSON.parse(await readFile(join(root, 'courses.json'), 'utf8'));
+  await Promise.all(['index.html', 'assets/catalog.js', ...courses.map(course => course.path + '/index.html')]
     .map(path => access(join(site, path))));
   await mkdir(dirname(output), { recursive: true });
   await replaceDirectory(output, target => cp(site, target, { recursive: true }));

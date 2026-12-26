@@ -114,10 +114,11 @@
 .uni-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .uni-section-head h2 { font: 710 clamp(1.55rem,3vw,2.05rem)/1.3 var(--uni-serif); }
 .uni-section-head span { color: var(--uni-muted); font-size: .92rem; }
-.uni-course-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.uni-course-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
 .uni-theme-teal { --course-ink: #175a50; --course-soft: #e3f3ed; --course-grid: #a9cdc2; --course-bright: #87d5bc; }
 .uni-theme-blue { --course-ink: #255292; --course-soft: #e7efff; --course-grid: #a9c0e6; --course-bright: #95baf3; }
 .uni-theme-violet { --course-ink: #5a4788; --course-soft: #f0ebfa; --course-grid: #c8b9e4; --course-bright: #b8a7e7; }
+.uni-theme-plum { --course-ink: #673f6d; --course-soft: #f7ecf6; --course-grid: #d9bbd6; --course-bright: #e7b6db; }
 .uni-card { background: white; border: 1px solid var(--uni-line); border-radius: 12px; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
 .uni-card-art { position: relative; height: 109px; color: var(--course-ink); background: var(--course-soft); display: grid; place-items: center; overflow: hidden; }
 .uni-card-art::before { content:""; position: absolute; inset: 0; opacity: .32;
@@ -150,19 +151,21 @@
 .uni-footer { border-top: 1px solid var(--uni-line); color: var(--uni-muted); }
 .uni-footer .uni-frame { padding-block: 16px; display: flex; align-items: center; gap: 10px; font-size: .85rem; }
 .uni-footer strong { color: var(--uni-ink); }
+@media (max-width: 1080px) {
+  .uni-course-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 @media (max-width: 880px) {
   .uni-frame, .uni-header-inner { width: min(1180px,100% - 36px); }
-  .uni-header-inner { gap: 15px; }
+  .uni-header-inner { grid-template-columns: minmax(0,1fr) auto; padding-block: 8px; gap: 8px 9px; min-height: 0; }
+  .uni-nav { grid-area: 2 / 1 / 3 / 3; width: 100%; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .uni-nav a { flex: 1 0 auto; min-height: 42px; padding-inline: 0; font-size: clamp(.8rem,4.1vw,.875rem); }
+  .uni-transfer-link { grid-area: 1 / 2; }
   .uni-course-grid { gap: 10px; }
   .uni-card-body { padding: 13px; }
 }
 @media (max-width: 680px) {
   .uni-brand strong { font-size: 1.05rem; }
   .uni-frame, .uni-header-inner { width: calc(100% - 28px); }
-  .uni-header-inner { grid-template-columns: minmax(0,1fr) auto; padding-block: 8px; gap: 8px 9px; min-height: 0; }
-  .uni-nav { grid-area: 2 / 1 / 3 / 3; width: 100%; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  .uni-nav a { flex: 1 0 auto; min-height: 42px; padding-inline: 7px; font-size: .875rem; }
-  .uni-transfer-link { grid-area: 1 / 2; }
   .uni-intro { margin: 22px 0 13px; align-items: center; }
   .uni-intro .uni-link { text-align: end; font-size: .86rem; }
   .uni-resume { grid-template-columns: 1fr; }
@@ -177,7 +180,7 @@
 }
 @media (max-width: 350px) {
   .uni-brand-icon { display: none; }
-  .uni-nav a { padding-inline: 4px; }
+  .uni-nav { width: calc(100% + 12px); max-width: none; }
   .uni-resume-main .uni-actions { gap: 5px; }
   .uni-resume-main .uni-btn { padding-inline: 9px; }
 }

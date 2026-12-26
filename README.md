@@ -1,6 +1,6 @@
 # 工科数学分析学习网站
 
-一个面向大学低年级的自学网站，把计算导论与程序设计、工科数学分析和线性代数放进同一张课程表。三门课各自保存进度，首页会把你带回最近读到的小节。
+一个面向大学低年级的自学网站，把计算导论与程序设计、工科数学分析、线性代数和人工智能原理及应用放进同一张课程表。四门课各自保存进度，首页会把你带回最近读到的小节。
 
 **[开始在线学习](https://luofangjun78-svg.github.io/zhixing-university-study/)** · [课程内容](#课程内容) · [学习进度](#学习进度) · [仓库目录](#仓库目录)
 
@@ -13,6 +13,9 @@
 | 计算导论与程序设计 | 27 个课时，含 C 程序逐步执行、在线练习、课件和讲稿 | [进入程序设计](https://luofangjun78-svg.github.io/zhixing-university-study/programming/#home) |
 | 工科数学分析 | 25 个主线课时，含数列极限、[广义积分](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#lesson/handout-22)、[定积分的应用](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#lesson/handout-23)、[弧长与曲率](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#lesson/handout-24)和[常微分方程（一）](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#lesson/handout-25)。可翻阅课件原页和[第 22 讲补充笔记](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#handout/22/8)，观看交互演示、听讲稿和完成练习 | [进入数学分析](https://luofangjun78-svg.github.io/zhixing-university-study/analysis/#home) |
 | 线性代数 | 以课件 01—05 为已学复习，接续正交化与二次型，并提供应用选学、原页阅读、图形实验及模拟考试 | [进入线性代数](https://luofangjun78-svg.github.io/zhixing-university-study/linear-algebra/#home) |
+| 人工智能原理及应用 | 12 份[授课 PDF](https://luofangjun78-svg.github.io/zhixing-university-study/ai/#handouts)，878 页，46 课时，230 道题。可逐步比较 A* 与贪心路径、调整分类阈值、核算后验概率、移动卷积窗口、观察[自注意力](https://luofangjun78-svg.github.io/zhixing-university-study/ai/#lab/attention)和位置编码。 | [进入人工智能](https://luofangjun78-svg.github.io/zhixing-university-study/ai/#home) |
+
+公开课件中，《绪论》第 30 页和《神经网络(1)》第 23 页已隐去联系方式。页码和授课顺序保留。
 
 ## 学习进度
 
@@ -28,7 +31,8 @@ site/
 ├── assets/          共享导航、课程目录、进度与样式
 ├── programming/    程序设计页面、运行器和课件
 ├── analysis/       数学分析页面、演示和课件
-└── linear-algebra/  线性代数课节、练习、实验和课件原页
+├── linear-algebra/  线性代数课节、练习、实验和课件原页
+└── ai/              人工智能课件、课时、算法实验和练习
 .github/workflows/  GitHub Pages 发布配置
 courses.json        课程入口与进度格式的注册表
 scripts/            本地服务、原项目同步和旧站进度导出

@@ -6,21 +6,23 @@
   const completionFields = new Set(["completed", "complete", "bookmarks"]);
   const timestampFields = new Set(["rehearsed", "wrong"]);
   const ignoredKeys = new Set(["__proto__", "constructor", "prototype"]);
+  const studyShape = {
+    maps: ["complete", "review", "reading", "quickAnswers"],
+    lists: ["attempts"],
+    optional: ["draft"],
+  };
   const shapes = {
     programming: {
       maps: ["completed", "quiz", "quizDrafts", "reading", "masteredTopics", "sessions", "rehearsed"],
       lists: ["attempts"],
       optional: ["lab"],
     },
-    analysis: {
-      maps: ["complete", "review", "reading", "quickAnswers"],
-      lists: ["attempts"],
-      optional: ["draft"],
-    },
+    analysis: studyShape,
+    ai: studyShape,
     "linear-algebra": {
-      maps: ["completed", "bookmarks", "wrong", "sessions", "complete", "review", "reading", "quickAnswers"],
-      lists: ["results", "attempts"],
-      optional: ["draft"],
+      maps: ["completed", "bookmarks", "wrong", "sessions", ...studyShape.maps],
+      lists: ["results", ...studyShape.lists],
+      optional: studyShape.optional,
     },
   };
 
@@ -34,6 +36,7 @@
   };
   const text = (value, limit = 160) => typeof value === "string" ? value.trim().slice(0, limit) : "";
   const fieldShape = course => shapes[course.id] || { maps: [course.completionField], lists: [], optional: [] };
+  const usesDraft = course => fieldShape(course).optional.includes("draft");
 
   function read(key) {
     try {
@@ -177,14 +180,14 @@
       (value.deadline == null || Number.isFinite(value.deadline));
   }
 
-  function validAnalysisRun(value) {
+  function validStudyRun(value) {
     return hasAnswers(value) && typeof value.id === "string" &&
       Array.isArray(value.questionIds) && value.questionIds.every(id => typeof id === "string");
   }
 
   function validHistoryRecord(course, value, field) {
     if (!isRecord(value) || typeof value.id !== "string") return false;
-    if (course.id === "analysis" || course.id === "linear-algebra" && field === "attempts") return validAnalysisRun(value) && Number.isFinite(value.submitted);
+    if (usesDraft(course) && field === "attempts") return validStudyRun(value) && Number.isFinite(value.submitted);
     if (course.id === "programming") return hasAnswers(value) && typeof value.paperId === "string" && Number.isFinite(value.submittedAt);
     if (course.id === "linear-algebra") {
       return typeof value.setId === "string" && Number.isFinite(value.when) &&
@@ -214,7 +217,7 @@
       throw new Error(course.title + "的进度或答卷格式有误。");
     }
     if ((state.sessions && Object.values(state.sessions).some(session => !hasAnswers(session) || !Number.isInteger(session.index) || session.index < 0)) ||
-        ((course.id === "analysis" || course.id === "linear-algebra") && state.draft != null && !validAnalysisRun(state.draft)) ||
+        (usesDraft(course) && state.draft != null && !validStudyRun(state.draft)) ||
         (course.id === "programming" && state.reading && Object.values(state.reading).some(reading =>
           !isRecord(reading) || !own(course.sections || {}, reading.sectionId)))) {
       throw new Error(course.title + "的答题草稿或阅读位置格式有误。");
@@ -296,7 +299,7 @@
         if (submitted.has(session.id)) delete merged.sessions[key];
       }
     }
-    if ((course.id === "analysis" || course.id === "linear-algebra") && merged.draft && merged.attempts.some(attempt => attempt.id === merged.draft.id)) {
+    if (usesDraft(course) && merged.draft && merged.attempts.some(attempt => attempt.id === merged.draft.id)) {
       merged.draft = null;
     }
     return merged;

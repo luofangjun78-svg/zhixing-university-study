@@ -253,7 +253,12 @@
       : hasRoute ? `按课件 ${String(first).padStart(2, "0")}—${String(last).padStart(2, "0")} 的授课顺序复习。每课可先读原件重点页，再用随堂题自测。`
       : "按顺序学习，或直接选择要复习的课时。";
     const outlineOptions = { current, completed: state.complete };
-    const outline = studyPlan && !supplementary ? [
+    const outline = studyPlan?.phases && !supplementary
+      ? studyPlan.phases.map(phase => {
+          const list = chosen.filter(chapter => chapter.phase === phase.id);
+          return `<div class="study-phase"><h3>${escapeHtml(phase.title)}</h3>${components.chapterOutline(list, outlineOptions)}</div>`;
+        }).join("")
+      : studyPlan && !supplementary ? [
       ["已学内容复习", chosen.filter(chapter => chapter.handoutRoute)],
       ["后续课程", chosen.filter(chapter => !chapter.handoutRoute)],
     ].map(([label, group]) => `<div class="study-phase"><h3>${label}</h3>${components.chapterOutline(group, outlineOptions)}</div>`).join("") : components.chapterOutline(chosen, outlineOptions);
@@ -261,7 +266,7 @@
     return `<section class="dashboard-outline" aria-labelledby="course-outline-heading">
       <div class="section-head"><div><h2 id="course-outline-heading">${title}</h2><p>${caption}</p></div>${aside}</div>
       ${outline}
-      ${(hasRoute || studyPlan && !supplementary) ? `<p class="route-support"><a class="inline-link" href="#supplement">${escapeHtml(routeTitles.supplement)}</a><a class="inline-link" href="#handouts">课件原件</a></p>` : ""}
+      ${(hasRoute || studyPlan && !studyPlan.phases && !supplementary) ? `<p class="route-support"><a class="inline-link" href="#supplement">${escapeHtml(routeTitles.supplement)}</a><a class="inline-link" href="#handouts">课件原件</a></p>` : ""}
     </section>`;
   }
 
@@ -272,17 +277,17 @@
       ${components.continueCard({ course, lesson, resumed: Boolean(recent), reading: state.reading[lesson?.id], complete: countComplete(), total: primaryLessons.length })}
       ${state.draft ? `<div class="home-draft">${draftNotice()}</div>` : ""}
       ${handouts.length ? `<section class="handout-guide" aria-label="课件原件">${tileIcon("file")}
-        <div class="guide-copy"><h2>课件原件</h2><p>${handouts.length} 份授课 PDF。可逐页对照，也可打开或下载原文件。</p></div>
+        <div class="guide-copy"><h2>课件原件</h2><p>${handouts.length} 份授课 PDF${studyPlan?.phases ? `，共 ${handouts.reduce((sum, h) => sum + h.pages, 0)} 页。支持逐页预览和下载。` : "。可逐页对照，也可打开或下载原文件。"}</p></div>
         ${link("打开课件库", "handouts", "", "secondary compact")}</section>` : ""}
-      ${catalogBlocks(recent?.id || "")}` };
+      ${studyPlan?.highlights || ""}${catalogBlocks(recent?.id || "")}` };
   }
 
   function chapterPage(chapter) {
     const next = chapter.lessons.find(lesson => !state.complete[lesson.id]) || chapter.lessons[0];
-    const actions = (next ? link(chapter.handoutRoute ? "开始复习" : "进入课程", "lesson", next.id, "primary", "play") : "")
+    const actions = (next ? link(chapter.handoutRoute && !studyPlan?.phases ? "开始复习" : "进入课程", "lesson", next.id, "primary", "play") : "")
       + link("本章练习", "practice", chapter.id, "secondary", "pencil")
       + (chapter.handoutRoute ? link("课件原件", "handouts", "", "secondary", "file") : "");
-    const chapterType = studyPlan ? (chapter.advanced ? "应用与进阶 · 选学" : chapter.handoutRoute ? "已学内容复习" : "后续课程") : chapter.handoutRoute ? `第 ${reviewChapters.indexOf(chapter) + 1} 阶段`
+    const chapterType = studyPlan?.phases ? studyPlan.phases.find(item => item.id === chapter.phase)?.title : studyPlan ? (chapter.advanced ? "应用与进阶 · 选学" : chapter.handoutRoute ? "已学内容复习" : "后续课程") : chapter.handoutRoute ? `第 ${reviewChapters.indexOf(chapter) + 1} 阶段`
       : chapter.advanced || chapter.id === "advanced" ? "进阶选学" : `第 ${coreChapters.indexOf(chapter) + 1} 章`;
     const directory = studyPlan ? chapter.advanced ? "supplement" : "catalog" : chapter.handoutRoute ? "catalog" : "supplement";
     return { crumbs: [[routeTitles[directory], directory], [chapter.title]], html: `
@@ -335,11 +340,11 @@
       : "";
     const explanation = `<div id="lesson-audio"></div>
       <div class="lesson-article">
-        <h3>严格定义与符号</h3>${paragraphs(lesson.definition)}
+        <h3>${escapeHtml(studyPlan?.definitionTitle || "严格定义与符号")}</h3>${paragraphs(lesson.definition)}
         <h3>直观理解</h3>${paragraphs(lesson.intuition)}
         ${lesson.id === "function-domain" ? domainFigure() : ""}
         ${demo ? '<div id="lesson-demo"></div>' : ""}
-        <h3>适用条件</h3>${paragraphs(lesson.conditions)}
+        <h3>${escapeHtml(studyPlan?.conditionTitle || "适用条件")}</h3>${paragraphs(lesson.conditions)}
         ${workshop}
       </div>`;
     const additionalExercise = lesson.handout && lesson.exercise.prompt !== quickQuestion?.prompt
@@ -376,7 +381,7 @@
   const demoIcons = { sequence: "progress", "one-sided": "graph", epsilon: "grid", secant: "pencil", derivative: "graph", riemann: "grid", gradient: "layers", "double-integral": "layers" };
 
   function labIndex() {
-    return { crumbs: [[routeTitles.labs]], html: `${heading("交互实验", "拖动图上的点或使用滑块，观察定义和计算结果如何随参数变化。")}
+    return { crumbs: [[routeTitles.labs]], html: `${heading("交互实验", studyPlan?.labCaption || "拖动图上的点或使用滑块，观察定义和计算结果如何随参数变化。")}
       <div class="lab-grid">${demos.map(demo => `<article class="panel lab-card">${tileIcon(demoIcons[demo.id] || "flask")}<h2>${escapeHtml(demo.title)}</h2>${math(demo.description, "p")}${link("打开实验", "lab", demo.id, "tertiary compact")}</article>`).join("")}</div>` };
   }
 
@@ -630,7 +635,7 @@
           <div class="notice warning result-cause" data-cause="${question.id}"${scoreOf(attempt, question) === question.points ? " hidden" : ""}>
             <strong>${question.type === "choice" && !hasAnswer(attempt, question) ? "未作答 · 可先复习" : "可核对的常见错因"}</strong>
             ${math(question.mistake, "p")}</div>
-          ${question.type === "written" ? `<p class="muted">如果你的表达式或解法不同，请结合定义域、等价变形和评分要点人工核对。</p>${renderRubric(question, attempt)}` : ""}
+          ${question.type === "written" ? `<p class="muted">${studyPlan?.phases ? "如果你的表述或解法不同，请结合题设、推理过程和评分要点" : "如果你的表达式或解法不同，请结合定义域、等价变形和评分要点"}人工核对。</p>${renderRubric(question, attempt)}` : ""}
           <div class="result-tools">${button(favorite ? "已收藏" : "收藏此题", "favorite", question.id, `secondary compact${favorite ? " is-selected" : ""}`, "bookmark")}
           ${lesson ? `<a class="inline-link" href="${route("lesson", lesson.id)}">知识点 · ${escapeHtml(lesson.title)}</a>` : ""}</div>
         </article>`;
@@ -676,8 +681,8 @@
     switch (name) {
       case "home": return home();
       case "catalog": return { crumbs: [[routeTitles.catalog]], html: catalogBlocks(recentLessonId()) };
-      case "supplement": return { crumbs: [[routeTitles.supplement]], html: catalogBlocks(state.lastLesson, true) };
-      case "handouts": return handouts.length ? handoutUI.list({ handouts, chapters: studyPlan?.materialChapters || reviewChapters, completed: state.complete }) : missingPage();
+      case "supplement": return studyPlan?.phases ? home() : { crumbs: [[routeTitles.supplement]], html: catalogBlocks(state.lastLesson, true) };
+      case "handouts": return handouts.length ? handoutUI.list({ handouts, hint: studyPlan?.materialHint, chapters: studyPlan?.materialChapters || reviewChapters, completed: state.complete }) : missingPage();
       case "handout": {
         const file = handouts.find(item => item.number === Number(id));
         return file ? handoutUI.preview(file, page) : missingPage();

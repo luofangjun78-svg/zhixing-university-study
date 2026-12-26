@@ -7,7 +7,12 @@
   const upload = document.querySelector('#uni-import-file');
   const status = document.querySelector('#uni-transfer-status');
   const totalLine = document.querySelector('#uni-total-line');
-  const pageArt = { programming: 'for (...)', analysis: 'Δy / Δx', 'linear-algebra': 'A x = b' };
+  const pageArt = { programming: 'for (...)', analysis: 'Δy / Δx', 'linear-algebra': 'A x = b', ai: 'σ(z)' };
+  const networkArt = '<svg class="uni-network" viewBox="0 0 132 92" fill="currentColor" aria-hidden="true">' +
+    '<path fill="none" stroke="currentColor" opacity=".66" d="M8 20 66 7 8 46 66 33 8 72 66 59 8 20 66 33 M66 7 8 72 66 85 8 46 66 59 M8 20 66 85 M66 7 124 27 66 33 124 65 66 59 124 27 66 85 124 65 66 7"/>' +
+    '<circle cx="8" cy="20" r="4"/><circle cx="8" cy="46" r="4"/><circle cx="8" cy="72" r="4"/>' +
+    '<circle cx="66" cy="7" r="4"/><circle cx="66" cy="33" r="4"/><circle cx="66" cy="59" r="4"/><circle cx="66" cy="85" r="4"/>' +
+    '<circle cx="124" cy="27" r="5" fill="var(--cover-text)"/><circle cx="124" cy="65" r="5"/></svg>';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const narrowLayout = matchMedia('(max-width: 700px)');
   let previousResume = '';
@@ -37,7 +42,8 @@
 
   function courseCard(course) {
     return '<article class="uni-card uni-theme-' + escape(course.theme) + '" data-course="' + escape(course.id) + '">' +
-      '<div class="uni-card-art" aria-hidden="true"><span>' + escape(pageArt[course.id] || course.shortTitle) + '</span><i></i></div>' +
+      '<div class="uni-card-art" aria-hidden="true"><span>' + escape(pageArt[course.id] || course.shortTitle) + '</span>' +
+      (course.id === 'ai' ? networkArt : '<i></i>') + '</div>' +
       '<div class="uni-card-body"><h3>' + escape(course.title) + '</h3>' +
       '<p class="uni-card-copy">' + escape(course.description) + '</p><p class="uni-feature">' + escape(course.feature) + '</p>' +
       '<div class="uni-card-progress"><span></span><strong></strong></div>' +

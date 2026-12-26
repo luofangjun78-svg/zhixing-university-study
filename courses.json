@@ -50,5 +50,19 @@
     "legacyStorageKeys": [
       "xianxing-course-v1"
     ]
+  },
+  {
+    "id": "ai",
+    "path": "ai",
+    "source": "./site/ai",
+    "title": "人工智能原理及应用",
+    "shortTitle": "人工智能",
+    "description": "从知识表示和搜索出发，动手验证分类器、卷积和 Transformer。",
+    "feature": "课件原页 · 算法实验",
+    "theme": "plum",
+    "homeHash": "#home",
+    "storageKey": "course-progress:v1:ai",
+    "completionField": "complete",
+    "recentFields": ["lastLesson"]
   }
 ]

@@ -201,6 +201,15 @@
   --cover-wire: #63482b;
 }
 
+.uni-home .uni-theme-plum {
+  --course-ink: #673f6d;
+  --course-bright: #e7b6db;
+  --cover-ground: #442d4c;
+  --cover-accent: #7b496d;
+  --cover-text: #fff3e5;
+  --cover-wire: #f4bddf;
+}
+
 .uni-home .uni-card {
   border: 0;
   border-radius: 18px;
@@ -234,6 +243,15 @@
 }
 
 .uni-home .uni-card[data-course="programming"] .uni-card-art span { font-family: Consolas, "Cascadia Mono", monospace; }
+
+.uni-home .uni-network {
+  position: absolute;
+  top: 13%;
+  right: 7%;
+  width: 48%;
+  height: 74%;
+  color: var(--cover-wire);
+}
 
 .uni-home .uni-card-art i {
   top: 21%;
@@ -352,6 +370,18 @@
 .uni-home .uni-transfer-pane > p { color: var(--study-muted); }
 .uni-home #uni-transfer-status { min-height: 1.75em; }
 .uni-home .uni-footer { border-color: var(--study-rule); color: var(--study-muted); }
+
+@media (min-width: 1081px) {
+  .uni-home .uni-card-art i { top: 15%; width: 39%; height: 44%; }
+}
+
+@media (min-width: 701px) and (max-width: 950px), (max-width: 470px) {
+  .uni-home .uni-resume-empty + .uni-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 21rem;
+  }
+}
 
 @media (max-width: 850px) {
   .uni-home .uni-card-body { padding: 16px; }
