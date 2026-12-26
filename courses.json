@@ -20,7 +20,7 @@
     "source": "../engineering-math/dist",
     "title": "工科数学分析",
     "shortTitle": "数学分析",
-    "description": "从极限、导数到一元函数积分，结合课件原页、图形演示与练习复习。",
+    "description": "从极限、导数、积分到常微分方程，结合课件原页、图形演示与练习复习。",
     "feature": "割线演示 · 讲稿播放器",
     "theme": "blue",
     "homeHash": "#home",

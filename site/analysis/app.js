@@ -325,6 +325,14 @@
     const quickKey = revised?.id || lesson.id;
     const lessonTip = lesson.exercise.mistake || lesson.pitfalls;
     const completed = Boolean(state.complete[lesson.id]);
+    const openPages = state.reading[lesson.id]?.openPages;
+    const workshop = lesson.handout && lesson.workshop?.length
+      ? '<div class="lesson-workshop"><h3>按课件复习</h3>' + lesson.workshop.map(({ page, title, steps: solution }) =>
+        disclosure(escapeHtml(`第 ${page} 页起 · ${title}`), steps(solution) +
+          `<a class="inline-link" href="#handout/${String(lesson.handout.number).padStart(2, "0")}/${page}">查看第 ${page} 页原题</a>`,
+          Array.isArray(openPages) && openPages.includes(page))
+      ).join("") + "</div>" + (lesson.homework ? "<h3>课件作业</h3>" + paragraphs(lesson.homework) : "")
+      : "";
     const explanation = `<div id="lesson-audio"></div>
       <div class="lesson-article">
         <h3>严格定义与符号</h3>${paragraphs(lesson.definition)}
@@ -332,6 +340,7 @@
         ${lesson.id === "function-domain" ? domainFigure() : ""}
         ${demo ? '<div id="lesson-demo"></div>' : ""}
         <h3>适用条件</h3>${paragraphs(lesson.conditions)}
+        ${workshop}
       </div>`;
     const additionalExercise = lesson.handout && lesson.exercise.prompt !== quickQuestion?.prompt
       ? disclosure("课件配套例解", paragraphs(lesson.exercise.prompt) + disclosure("查看提示", paragraphs(lesson.exercise.hint)) + disclosure("查看分步解析", steps(lesson.exercise.steps)))
@@ -738,7 +747,13 @@
     if (!position) return;
     const id = currentRoute.id;
     const previous = state.reading[id];
-    if (previous?.section === position.section && previous.offset === position.offset) return;
+    const workshop = lessonById.get(id)?.workshop;
+    if (workshop) {
+      const groups = main.querySelectorAll(".lesson-workshop > details");
+      position.openPages = workshop.filter((_, i) => groups[i]?.open).map(item => item.page);
+    }
+    if (previous?.section === position.section && previous.offset === position.offset
+      && String(previous.openPages) === String(position.openPages)) return;
     state.reading[id] = position;
     save();
   }
@@ -820,7 +835,7 @@
   const iconForSearch = { chapter: "book", lesson: "book", lab: "graph", question: "pencil", handout: "file" };
   const searchIndex = [
     ...chapters.map(chapter => ({ name: "chapter", id: chapter.id, title: chapter.title, text: chapter.summary, context: "章节", priority: 1 })),
-    ...lessons.map(lesson => ({ name: "lesson", id: lesson.id, title: lesson.title, text: [lesson.intro, lesson.definition, lesson.intuition, lesson.conditions, lesson.pitfalls].flat().join(" "), context: lesson.chapter.title, priority: 1 })),
+    ...lessons.map(lesson => ({ name: "lesson", id: lesson.id, title: lesson.title, text: [lesson.intro, lesson.definition, lesson.intuition, lesson.conditions, lesson.pitfalls, lesson.keyTopics, lesson.workshop?.flatMap(item => [item.title, ...item.steps]), lesson.homework].flat().join(" "), context: lesson.chapter.title, priority: 1 })),
     ...demos.map(demo => ({ name: "lab", id: demo.id, title: demo.title, text: demo.description, context: "交互实验", priority: 1 })),
     ...handouts.map(handout => ({ name: "handout", id: String(handout.number).padStart(2, "0"), title: handout.title, text: `${handout.filename} ${handout.keyTopics.join(" ")}`, context: "课件原件", priority: 1 })),
     ...questions.map(question => ({ name: "question", id: question.id, title: question.prompt, text: `${question.category} ${lessonById.get(question.lesson)?.title ?? ""}`, context: `原创练习 · ${chapterById.get(question.chapter)?.title ?? ""}`, priority: 0 })),

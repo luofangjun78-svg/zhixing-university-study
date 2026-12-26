@@ -534,6 +534,120 @@
     });
   }
 
+  function catenary(root) {
+    const {blue, teal, amber} = palette;
+    const dims = {width: 382, height: 328, left: 40, right: 22, top: 25, bottom: 43};
+    // Equal pixel scales on the two axes keep the osculating circle round.
+    const plot = frame(-2, 2, 0.5, 3.75, {
+      ...dims, xTicks: [-1.5, -1, 0, 1, 1.5], yTicks: [1, 2, 3]
+    });
+    const a = 1.5;
+    const exact = 2 * Math.sinh(a);
+    const wire = plot.path(Math.cosh, -a, a, blue, {width: 3});
+    const drag = {key: 't', plot};
+    mount(root, {
+      instruction: '固定两端 x = ±1.5，蓝线是 y = cosh x。先把分段数从 2 调到 32，再沿曲线拖动观察点。哪一处的曲率圆最小？',
+      charts: [
+        {...dims, name: '悬链线与等距取点的内接折线', caption: '橙色折线近似电线的长度', drag},
+        {...dims, name: '悬链线在观察点处的切线和曲率圆', caption: '橙色切线与青色曲率圆', drag}
+      ],
+      controls: [
+        slider('n', '水平等分数 n', 2, 32, 1, 4),
+        slider('t', '观察点 x', -a, a, 0.05, 0)
+      ],
+      update({n, t}) {
+        const dx = 2 * a / n;
+        let length = 0;
+        const sample = Array.from({length: n + 1}, (_, i) => {
+          const x = -a + i * dx;
+          if (i) length += Math.hypot(dx, Math.cosh(x) - Math.cosh(x - dx));
+          return [plot.x(x), plot.y(Math.cosh(x))];
+        });
+        const y = Math.cosh(t), slope = Math.sinh(t), radius = y * y;
+        const centerX = t - slope * y, centerY = 2 * y;
+        const circle = ' <circle cx="' + plot.x(centerX) + '" cy="' + plot.y(centerY) +
+          '" r="' + (plot.x(radius) - plot.x(0)) + '" stroke="' + teal +
+          '" fill="#008d8b" fill-opacity=".06" stroke-width="2.2"/>';
+        const point = plot.dot(t, y, blue, {radius: 5.5});
+        const guide = plot.line(t, 0.5, t, y, blue, {dash: '3 4', width: 1.5});
+        const tangent = plot.line(t - 1, y - slope, t + 1, y + slope, amber, {width: 2});
+        return {
+          plots: [
+            plot.draw(wire + polyline(sample, amber, {width: 1.8}) +
+              sample.map(p => dot(...p, amber, {radius: n > 16 ? 2.6 : 3.8})).join('') + guide + point),
+            plot.draw(circle + plot.line(t, y, centerX, centerY, teal, {dash: '4 4', width: 1.5}) +
+              plot.dot(centerX, centerY, teal, {radius: 4}) + wire + tangent + point)
+          ],
+          values: [
+            ['折线长', format(length, 5)], ['弧长 − 折线长', format(exact - length, 6)],
+            ['曲率 κ', format(1 / radius, 5)], ['半径 R', format(radius, 5)]
+          ],
+          note: '每段弦长取 √(Δx² + Δy²)，相加后与弧长 2 sinh(1.5) ≈ ' + format(exact, 5) +
+            ' 比较。当前斜率为 ' + format(slope, 4) + '，κ = 1 / cosh² x，R = cosh² x。' +
+            (t === 0 ? '最低点的切线水平，曲率最大。' : '从最低点向两端走，切线变陡，曲率变小。') +
+            (centerY + radius > 3.75 ? '圆的一部分已超出图框。' : '')
+        };
+      }
+    });
+  }
+
+  function odeFamily(root) {
+    const {blue, teal, amber} = palette;
+    const size = {width: 382, height: 322, left: 35, right: 23, xTicks: [-0.5, 0, 0.5, 1]};
+    const a = -0.85, b = 1.1;
+    const family = frame(a, b, -2.5, 11, {...size, yTicks: [-2, 0, 2, 4, 6, 8, 10]});
+    const reduced = frame(a, b, -2, 5.5, {...size, yLabel: 'u', yTicks: [-1, 0, 1, 2, 3, 4, 5]});
+    const slope = (x, y) => y / (1 + x) + (1 + x) * Math.exp(x);
+    // Draw segments in screen coordinates so all directions have comparable length.
+    let field = '';
+    for (let i = 0; i <= 12; i++) {
+      const x = -0.8 + 0.15 * i;
+      for (let y = -2; y <= 10; y++) {
+        const theta = Math.atan2(family.y(slope(x, y)) - family.y(0), family.x(1) - family.x(0));
+        const dx = 7 * Math.cos(theta), dy = 7 * Math.sin(theta);
+        field += line(family.x(x) - dx, family.y(y) - dy, family.x(x) + dx, family.y(y) + dy,
+          '#899ab8', {width: 1.45, opacity: .75});
+      }
+    }
+    const drag = {key: 't', plot: family};
+    mount(root, {
+      instruction: '第 16 页例 10，在 x > −1 上求解 (1 + x)y′ − y = (1 + x)²eˣ。调节初值选一条解，再拖动观察点。右图的竖直差值会随 x 改变吗？',
+      charts: [
+        {...size, name: '斜率场、蓝色特解及观察点的切线', caption: '蓝线经过青色初值点，橙线沿着斜率场', drag},
+        {...size, name: '变换后的解与指数函数的竖直差值', caption: '蓝线 u = y / (1 + x)，青色虚线为 eˣ', drag: {...drag, plot: reduced}}
+      ],
+      controls: [
+        slider('y0', '初值 y(0)', -1, 3, 0.25, 2),
+        slider('t', '观察点 x', -0.8, 1, 0.05, 0.5)
+      ],
+      update({y0, t}) {
+        const c = y0 - 1;
+        const u = x => Math.exp(x) + c;
+        const y = x => (1 + x) * u(x);
+        const h = y(t), k = slope(t, h);
+        const guide = (plot, z) => plot.line(t, 0, t, z, blue, {dash: '3 4', width: 1.4});
+        const left = field + family.path(y, a, b, blue, {width: 3}) + guide(family, h)
+          + family.line(t - 0.28, h - 0.28 * k, t + 0.28, h + 0.28 * k, amber)
+          + family.dot(0, y0, teal, {radius: 6}) + family.dot(t, h, blue, {radius: 5});
+        const right = reduced.path(u, a, b, blue, {width: 3.2})
+          + reduced.path(Math.exp, a, b, teal, {width: 2.2, dash: '5 5'})
+          + guide(reduced, u(t)) + reduced.line(t, u(t), t, Math.exp(t), amber, {width: 3})
+          + reduced.dot(t, Math.exp(t), teal) + reduced.dot(t, u(t), blue);
+        return {
+          plots: [family.draw(left), reduced.draw(right)],
+          values: [
+            ['解的高度 y', format(h, 4)], ['切线斜率 y′', format(k, 4)],
+            ['变换后 u', format(u(t), 4)], ['差值 u − eˣ', format(c)]
+          ],
+          note: '商法则给出 u′ = [(1 + x)y′ − y] / (1 + x)² = eˣ。积分后 u = eˣ + C，' +
+            'C = y(0) − 1 = ' + format(c) + '。' +
+            (c === 0 ? '此时两条曲线完全重合。' : '蓝线比指数曲线' + (c > 0 ? '高 ' : '低 ') + format(Math.abs(c)) + ' 个单位。') +
+            '代回检验，(1 + x)y′ − y 与 (1 + x)²eˣ 均约为 ' + format((1 + t) * k - h, 5) + '。'
+        };
+      }
+    });
+  }
+
   function gradient(root) {
     const width = 370;
     const height = 290;
@@ -679,6 +793,8 @@
     {id: 'integral-tail', title: '变上限积分与 p 积分', description: '拖动上限观察面积变化，比较不同指数下的收敛与发散。', render: integralTail},
     {id: 'integral-endpoints', title: '同一个幂函数，两种端点', description: '改变指数与截断位置，对照零点附近和无穷远处的收敛条件。', render: integralEndpoints},
     {id: 'revolution', title: '圆柱壳法与圆环法', description: '切换切片方向，对照同一旋转体的两种体积算法。', render: revolution},
+    {id: 'catenary', title: '悬链线的弧长与曲率', description: '加密内接折线，拖动观察点，比较切线倾斜程度与曲率圆的半径。', render: catenary},
+    {id: 'ode-family', title: '初值怎样选出一条解曲线', description: '在斜率场中调整初值，再用常数变易法解释变换后的曲线为什么上下平移。', render: odeFamily},
     {id: 'gradient', title: '曲面、等高线与梯度', description: '改变曲面形状，观察梯度如何指出升得最快的方向。', render: gradient},
     {id: 'double-integral', title: '二重积分换序', description: '用两种方向切分同一个可变三角形。', render: doubleIntegral}
   ];

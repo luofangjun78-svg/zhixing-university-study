@@ -359,6 +359,7 @@
         ...(window.MATH_NEW_INTEGRAL_PRACTICE || []),
         ...(window.MATH_INTEGRAL_PRACTICE_21 || []),
         ...(window.MATH_INTEGRAL_PRACTICE_22_23 || []),
+        ...(window.MATH_PRACTICE_24_25 || []),
       ],
       legacyQuestions: sources.flatMap(source => source.questions),
       handoutRoute: window.HANDOUT_COURSE,

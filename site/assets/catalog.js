@@ -218,7 +218,7 @@ window.UNIVERSITY_COURSES = [
     "path": "analysis",
     "title": "工科数学分析",
     "shortTitle": "数学分析",
-    "description": "从极限、导数到一元函数积分，结合课件原页、图形演示与练习复习。",
+    "description": "从极限、导数、积分到常微分方程，结合课件原页、图形演示与练习复习。",
     "feature": "割线演示 · 讲稿播放器",
     "theme": "blue",
     "homeHash": "#home",
@@ -392,6 +392,20 @@ window.UNIVERSITY_COURSES = [
         "title": "定积分的应用",
         "chapter": "一元函数积分",
         "hash": "#lesson/handout-23",
+        "required": true
+      },
+      {
+        "id": "handout-24",
+        "title": "定积分的应用（续）",
+        "chapter": "一元函数积分",
+        "hash": "#lesson/handout-24",
+        "required": true
+      },
+      {
+        "id": "handout-25",
+        "title": "常微分方程（一）",
+        "chapter": "常微分方程",
+        "hash": "#lesson/handout-25",
         "required": true
       },
       {

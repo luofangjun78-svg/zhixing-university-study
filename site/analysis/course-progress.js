@@ -19,11 +19,14 @@
     window.localStorage.setItem(key(courseId), JSON.stringify(value));
   }
 
-  function viewportLine(root) {
+  function viewportLine(root, restoring = false) {
     const document = root.ownerDocument;
     const header = document.querySelector("header.topbar");
     const computedHeight = document.defaultView.getComputedStyle(root).getPropertyValue("--header-height");
-    const bottom = header?.getBoundingClientRect().bottom ?? (parseFloat(computedHeight) || 0);
+    // The portal masthead above the sticky course bar scrolls out of view.
+    // At the destination only the course bar covers the reading area.
+    const rect = header?.getBoundingClientRect();
+    const bottom = rect ? (restoring ? rect.height : rect.bottom) : (parseFloat(computedHeight) || 0);
     return Math.max(0, bottom) + readingGap;
   }
 
@@ -53,9 +56,9 @@
     for (const panel of panels) {
       const { top: panelTop, height } = panel.getBoundingClientRect();
       if (height === 0) continue;
-      if (panelTop > line) break;
+      if (panelTop > line + 0.5) break;
       const section = panel.dataset.readingId;
-      const offset = offsetWithinSection(Math.round(line - panelTop), height);
+      const offset = offsetWithinSection(line - panelTop, height);
       // Zero in the opening section marks the top of the lesson page.
       location = { section, offset: section === "question" ? Math.max(1, offset) : offset };
     }
@@ -69,7 +72,9 @@
       .find(panel => panel.dataset.readingId === section) ?? null;
   }
 
+  let pendingAlignment;
   function restore(root, stored) {
+    pendingAlignment?.abort();
     const view = root.ownerDocument.defaultView;
     if (stored?.section === "question" && stored.offset === 0) {
       view.scrollTo({ top: 0, behavior: "instant" });
@@ -78,12 +83,28 @@
     const panel = anchorFor(root, stored);
     if (!panel) return false;
 
-    const { top, height } = panel.getBoundingClientRect();
-    const offset = offsetWithinSection(Number.isFinite(stored.offset) ? stored.offset : 0, height);
-    const scroller = scrollerFor(root);
-    const desired = scroller.scrollTop + top - viewportLine(root) + offset;
-    const maximum = scroller.scrollHeight - scroller.clientHeight;
-    view.scrollTo({ top: Math.max(0, Math.min(desired, maximum)), behavior: "instant" });
+    const align = () => {
+      const { top, height } = panel.getBoundingClientRect();
+      const offset = offsetWithinSection(Number.isFinite(stored.offset) ? stored.offset : 0, height);
+      const scroller = scrollerFor(root);
+      const desired = scroller.scrollTop + top - viewportLine(root, true) + offset;
+      const maximum = scroller.scrollHeight - scroller.clientHeight;
+      view.scrollTo({ top: Math.max(0, Math.min(desired, maximum)), behavior: "instant" });
+    };
+    align();
+    // KaTeX fonts can reflow earlier paragraphs. Never interrupt a reader who has moved on.
+    const fonts = root.ownerDocument.fonts;
+    if (fonts?.status === "loading") {
+      const job = new AbortController();
+      pendingAlignment = job;
+      for (const event of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+        view.addEventListener(event, () => job.abort(), { passive: true, signal: job.signal });
+      }
+      fonts.ready.then(() => {
+        if (!job.signal.aborted && panel.isConnected) align();
+        job.abort();
+      });
+    }
     return true;
   }
 
