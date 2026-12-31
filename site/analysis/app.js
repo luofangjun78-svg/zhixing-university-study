@@ -334,7 +334,7 @@
     const workshop = lesson.handout && lesson.workshop?.length
       ? '<div class="lesson-workshop"><h3>按课件复习</h3>' + lesson.workshop.map(({ page, title, steps: solution }) =>
         disclosure(escapeHtml(`第 ${page} 页起 · ${title}`), steps(solution) +
-          `<a class="inline-link" href="#handout/${String(lesson.handout.number).padStart(2, "0")}/${page}">查看第 ${page} 页原题</a>`,
+          `<a class="inline-link" href="#handout/${String(lesson.handout.number).padStart(2, "0")}/${page}">查看第 ${page} 页${escapeHtml(studyPlan?.workshopPageLabel || "原题")}</a>`,
           Array.isArray(openPages) && openPages.includes(page))
       ).join("") + "</div>" + (lesson.homework ? "<h3>课件作业</h3>" + paragraphs(lesson.homework) : "")
       : "";

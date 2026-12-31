@@ -80,6 +80,18 @@ body[data-university-course="ai"] .lesson-article .katex-display { overflow-x:au
 @media (max-width:950px) {
   .ai-features a {align-items:flex-start;flex-direction:column;}
 }
+/* Keep the course switcher off the worked steps and experiment readings. */
+@media (max-width:745px) {
+  body[data-university-course="ai"] .uni-course-return {
+    top:calc((var(--header-height) - 40px)/2);bottom:auto;right:max(10px,env(safe-area-inset-right));
+    height:40px;display:flex;align-items:center;z-index:13;padding:6px 9px;box-shadow:none;
+  }
+  body[data-university-course="ai"]:has(.uni-course-return:not([hidden])) .topbar-inner {
+    padding-right:calc(max(10px,env(safe-area-inset-right)) + 4rem + 24px);
+  }
+  body[data-university-course="ai"]:has(.uni-course-return:not([hidden])) .breadcrumbs:has([aria-current]) > a,
+  body[data-university-course="ai"]:has(.uni-course-return:not([hidden])) .breadcrumbs:has([aria-current]) > .icon {display:none;}
+}
 @media (max-width:590px) {
   .ai-features {grid-template-columns:1fr;gap:8px;}
   .ai-features a {align-items:center;flex-direction:row;gap:15px;padding:9px 15px;}

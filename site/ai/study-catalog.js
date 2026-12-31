@@ -48,7 +48,7 @@
       catalogCaption: "按课件顺序学习。展开章节可选课，进入课时后可对照原页、听讲解或做题。",
       materialChapters: phases, materialHint: "搜索支持向量机、卷积、注意力…",
       labCaption: "先预测结果，再调整参数或逐步执行。每个实验都可以回到相应课时。",
-      definitionTitle: "核心概念与方法", conditionTitle: "推导与适用条件",
+      definitionTitle: "核心概念与方法", conditionTitle: "推导与适用条件", workshopPageLabel: "课件",
       legacyRoute: route => route,
       categories: ["基础题", "概念辨析题", "证明题", "综合应用题"],
       exams: [

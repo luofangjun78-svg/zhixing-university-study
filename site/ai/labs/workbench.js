@@ -90,9 +90,9 @@
         }).join("");
         board.innerHTML=`<svg class="ai-route" viewBox="0 0 426 265" role="img" aria-label="从 S 出发，经 A 的两段为 ${a} 加 1，经 B 为 2 加 3。"><g font-size="18" font-weight="650" text-anchor="middle" fill="#473645">${edgesSvg}${nodeSvg}</g></svg>
           <div class="ai-order"><b>OPEN · 按 ${labels[mode]} 从小到大</b>
-            <p>${open.length ? open.map(n=>`<span>${n.id} · ${order(n)}</span>`).join(""):"空"}</p>
+            <p>${open.length ? open.map(n=>`<span>${n.id} · ${mode === "astar" ? `${n.g} + ${h[n.id]} = ` : ""}${order(n)}</span>`).join(""):"空"}</p>
             <b>已取出</b><p>${closed.join(" → ") || "尚未取出"}</p></div>`;
-        caption.textContent=done ? `路径 ${path.join(" → ")}，总长 ${current.g}。${current.g > Math.min(+a+1,5) ? "只看剩余距离错过了经 B 的 5。":"与两条路线中较小的代价相同。"}` :
+        caption.textContent=done ? `路径 ${path.join(" → ")}，总长 ${current.g}。${current.g > Math.min(+a+1,5) ? "只看剩余距离错过了经 B 的 5。":+a === 4 ? "两条路线都长 5，按入队顺序打破平局。" : "与两条路线中较小的代价相同。"}` :
           `第 ${step} 步。下一次取 ${open[0].id}，它的 g 为 ${open[0].g}，h 为 ${h[open[0].id]}。同分时先取更早入队的节点。`;
       });
     root.querySelector(".ai-controls").addEventListener("input", () => { step=0; },true);
@@ -100,7 +100,7 @@
 
   function posterior(root) {
     panel(root, "被标记的邮件有多大概率是垃圾邮件？",
-      field("base","垃圾邮件占比",1,99,10)+field("hit","识别率",0,100,90)+field("falseAlarm","误报率",0,100,5),
+      field("base","垃圾邮件占比",1,99,10)+field("hit","垃圾邮件检出率",0,100,90)+field("falseAlarm","误报率",0,100,5),
       $ => { for (const input of $(".ai-controls").querySelectorAll("input")) input.dataset.unit="%"; },
       ({base,hit,falseAlarm},board,caption) => {
         const good=+base*+hit, bad=(100-base)*falseAlarm, total=good+bad;
@@ -111,33 +111,57 @@
           <div class="ai-posterior"><span>在全部 ${total} 封标记邮件里</span>
           <div class="ai-bar" style="--hit:${pct}%;${total?"":"background:#ddd"}"></div>
           <b>${total ? `${good} ÷ ${total} ≈ ${pct.toFixed(2)}%` : "条件概率无定义"}</b></div></div>`;
-        caption.textContent=total ? "假设共有 10 000 封邮件。保持识别率和误报率不变，降低垃圾邮件占比，看看误报在所有标记中占多少。" :
-          "没有一封邮件被标记，不能用零作分母。调高识别率或误报率再观察。";
+        caption.textContent=total ? `样本共 10 000 封。检出率 ${hit}% 的分母是 ${base*100} 封垃圾邮件。后验概率的分母是 ${total} 封被标记的邮件。降低垃圾邮件占比，观察两者的差距。` :
+          "没有一封邮件被标记，不能用零作分母。调高检出率或误报率再观察。";
       });
   }
 
   function convolution(root) {
     const pixels=[[1,1,1,5,5],[1,1,1,5,5],[1,1,1,5,5],[1,1,1,5,5],[1,1,1,5,5]];
-    const masks={edge:[[-1,0,1],[-1,0,1],[-1,0,1]],horizontal:[[-1,-1,-1],[0,0,0],[1,1,1]],avg:[[1,1,1],[1,1,1],[1,1,1]]};
+    const handout=[[17,24,1,8,15],[23,5,7,14,16],[4,6,13,20,22],[10,12,19,21,3],[11,18,25,2,9]];
+    const masks={
+      edge:[[-1,0,1],[-1,0,1],[-1,0,1]], horizontal:[[-1,-1,-1],[0,0,0],[1,1,1]],
+      avg:[[1,1,1],[1,1,1],[1,1,1]], textbook:[[-1,1],[-1,1]],
+      sobelX:[[1,0,-1],[2,0,-2],[1,0,-1]], sobelY:[[1,2,1],[0,0,0],[-1,-2,-1]],
+    };
     const matrix=(title,n,items)=>`<div class="ai-gridbox"><b>${title}</b><div class="ai-pixels" style="--cols:${n}">${items.flat().join("")}</div></div>`;
     const cell=(value,active)=>`<span class="${active?"lit":""}">${value}</span>`;
-    panel(root,"移动一个 3 × 3 卷积核",
-      `<label>卷积核<select data-field="kernel"><option value="edge">找竖直边缘</option><option value="horizontal">找水平边缘</option><option value="avg">均值滤波</option></select></label>`+
-      field("row","窗口起始行",1,3,2)+field("col","窗口起始列",1,3,2),()=>{},
+    panel(root,"移动窗口，逐格计算卷积",
+      `<label>卷积核<select data-field="kernel"><option value="edge">找竖直边缘</option><option value="horizontal">找水平边缘</option><option value="avg">均值滤波</option>
+      <option value="textbook">第 15 页 · 2 × 2 原题</option><option value="sobelX">第 17 页 · Sobel x</option>
+      <option value="sobelY">第 17 页 · Sobel y</option></select></label>`+
+      field("row","窗口起始行",1,3,2)+field("col","窗口起始列",1,3,2),$=>{ for (const key of ["row","col"]) $(`[data-field="${key}"]`).max=3; },
       ({kernel,row,col},board,caption)=>{
         const y=row-1,x=col-1,k=masks[kernel], divisor=kernel==="avg"?9:1;
-        const products=(a,b)=>k.map((line,i)=>line.reduce((s,val,j)=>s+val*pixels[a+i][b+j],0));
+        const sample=kernel==="textbook"?handout:pixels, size=k.length, out=sample.length-size+1;
+        const products=(a,b)=>k.map((line,i)=>line.reduce((s,val,j)=>s+val*sample[a+i][b+j],0));
         const value=(a,b)=>Number((products(a,b).reduce((p,q)=>p+q,0)/divisor).toFixed(2));
-        board.innerHTML=matrix("输入 · 5 × 5",5,pixels.map((line,i)=>line.map((v,j)=>cell(v,i>=y&&i<y+3&&j>=x&&j<x+3))))+
-          matrix(divisor===9?"权重 ÷ 9":"权重",3,k.map(line=>line.map(v=>cell(v,false))))+
-          matrix("输出 · 3 × 3",3,k.map((line,i)=>line.map((v,j)=>cell(value(i,j),y===i&&x===j))));
-        caption.textContent=`按深度学习的互相关约定，步长 1，不填充。三行乘积和依次为 ${products(y,x).join("、")}。${divisor===9?"加总后除以 9，":"相加后，"}输出第 ${row} 行第 ${col} 列为 ${value(y,x)}。`;
+        board.innerHTML=matrix("输入 · 5 × 5",5,sample.map((line,i)=>line.map((v,j)=>cell(v,i>=y&&i<y+size&&j>=x&&j<x+size))))+
+          matrix(divisor===9?"权重 ÷ 9":"权重",size,k.map(line=>line.map(v=>cell(v,false))))+
+          matrix(`输出 · ${out} × ${out}`,out,Array.from({length:out},(_,i)=>Array.from({length:out},(_,j)=>cell(value(i,j),y===i&&x===j))));
+        const note={
+          textbook:"第 15 页原矩阵和原核。窗口每边有 5−2+1=4 个起点。",
+          edge:"示意图从左到右变亮。左右作差，在亮度跳变处有响应。",
+          horizontal:"示意图每一行都一样，上下作差为 0。",
+          sobelX:"用第 17 页的核处理示意图。左减右，中间行加倍，左暗右亮时响应为负。",
+          sobelY:"用第 17 页的核处理示意图。上减下，中间列加倍。图中各行相同，响应为 0。",
+          avg:"九个输入等权平均。先按整数 1 计算，最后统一除以 9。"
+        };
+        caption.textContent=`${note[kernel]} 按互相关约定，步长 1，不填充。各行乘积和依次为 ${products(y,x).join("、")}。${divisor===9?"加总后除以 9，":"相加后，"}输出第 ${row} 行第 ${col} 列为 ${value(y,x)}。`;
       });
+    root.querySelector("[data-field=kernel]").addEventListener("input",event=>{
+      const original=event.target.value==="textbook";
+      for(const name of ["row","col"]){
+        const slider=root.querySelector(`[data-field="${name}"]`);
+        slider.max=original?4:3;
+        if(original)slider.value=1;
+      }
+    });
   }
 
   window.AI_DEMOS = [
     { id:"path",deck:3,page:27,title:"贪心与 A* 的路线选择",description:"换一种排序方式，逐步查看待选节点。比较到终点的最后一段和整条路径。",render:routeLab },
-    { id:"posterior",deck:7,page:14,title:"贝叶斯与误报",description:"用一万封邮件换算先验和后验。识别率很高时，被拦截的邮件还有多少是正常邮件？",render:posterior },
-    { id:"convolution",deck:6,page:16,title:"卷积与边缘检测",description:"移动窗口，把输入、权重和输出逐格对齐。比较两种方向的边缘与均值滤波。",render:convolution },
+    { id:"posterior",deck:7,page:14,title:"贝叶斯与误报",description:"用一万封邮件换算先验和后验。检出率很高时，被拦截的邮件还有多少是正常邮件？",render:posterior },
+    { id:"convolution",deck:6,page:16,title:"卷积与边缘检测",description:"重算第 15 页的矩阵，再比较两种方向的 Sobel 算子与均值滤波。",render:convolution },
   ];
 })();
